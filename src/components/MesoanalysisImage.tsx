@@ -14,25 +14,35 @@ function getMesoanalysisUrl(
   date: Date,
   sector: string,
   param: string,
-): string | undefined {
+): { url: string; isFallback: boolean } {
   date = roundToNearestHour(date);
   const now = new Date();
   const deltaHours = Math.round((date.getTime() - now.getTime()) / 3600000);
 
   if (deltaHours === 0) {
-    return `${mesoBaseUrl}/${sector}/${param}/${param}.gif`;
+    return {
+      url: `${mesoBaseUrl}/${sector}/${param}/${param}.gif`,
+      isFallback: false,
+    };
   } else if (deltaHours > 0) {
-    if (deltaHours > 6) {
-      return;
-    }
-    return `${mesoBaseUrl}/fcst/${sector}/${param}_${String(
-      date.getUTCHours(),
-    ).padStart(2, '0')}_trans.gif`;
+    const isFallback = deltaHours > 6;
+    const forecastDate = isFallback
+      ? roundToNearestHour(new Date(now.getTime() + 6 * 3600000))
+      : date;
+    return {
+      url: `${mesoBaseUrl}/fcst/${sector}/${param}_${String(
+        forecastDate.getUTCHours(),
+      ).padStart(2, '0')}_trans.gif`,
+      isFallback,
+    };
   } else {
-    return `${mesoBaseUrl}/${sector}/${param}/${param}_${date
-      .toISOString()
-      .slice(2, 10)
-      .replace(/-/g, '')}${String(date.getUTCHours()).padStart(2, '0')}.gif`;
+    return {
+      url: `${mesoBaseUrl}/${sector}/${param}/${param}_${date
+        .toISOString()
+        .slice(2, 10)
+        .replace(/-/g, '')}${String(date.getUTCHours()).padStart(2, '0')}.gif`,
+      isFallback: false,
+    };
   }
 }
 
@@ -81,17 +91,18 @@ export default function MesoanalysisImage({
   location,
   onClick,
 }: MesoanalysisImageProps) {
-  const urls: [string | undefined, 'layer' | 'radar' | 'param'][] = layers.map(
-    (param) => [getLayerUrl(sector, param), 'layer'],
+  const urls: [string | undefined, 'layer' | 'radar' | 'param', boolean][] =
+    layers.map(
+      (param) => [getLayerUrl(sector, param), 'layer', false],
   );
   if (radar) {
-    urls.push([getRadarUrl(date, sector), 'radar']);
+    urls.push([getRadarUrl(date, sector), 'radar', false]);
   }
   urls.push(
-    ...params.map<[string | undefined, 'param']>((param) => [
-      getMesoanalysisUrl(date, sector, param),
-      'param',
-    ]),
+    ...params.map<[string, 'param', boolean]>((param) => {
+      const { url, isFallback } = getMesoanalysisUrl(date, sector, param);
+      return [url, 'param', isFallback];
+    }),
   );
 
   const width = 1000;
@@ -105,7 +116,7 @@ export default function MesoanalysisImage({
       onClick={onClick}
     >
       {urls.map(
-        ([url, type], i) =>
+        ([url, type, isFallback], i) =>
           !!url && (
             <CachedImage
               key={type === 'layer' ? url : i}
@@ -117,9 +128,13 @@ export default function MesoanalysisImage({
               style={{
                 ...(i ? { position: 'absolute', top: 0, left: 0 } : {}),
                 ...(darkMode ? { filter: 'invert(1) hue-rotate(180deg)' } : {}),
+                opacity: isFallback ? 0.25 : 1,
+                transition: 'opacity 200ms ease-out',
               }}
               onError={(e) => ((e.target as any).style.opacity = 0)}
-              onLoad={(e) => ((e.target as any).style.opacity = 1)}
+              onLoad={(e) =>
+                ((e.target as any).style.opacity = isFallback ? 0.5 : 1)
+              }
             />
           ),
       )}

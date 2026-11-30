@@ -27,12 +27,14 @@ import {
 } from '../utils/mesoanalysis';
 import { parseView } from '../utils/source';
 import { parseLocation } from '../utils/location';
+import { getMesoSectorForLocation } from '../utils/carto';
 import { Button } from './Button';
 import { ButtonGroup } from './ButtonGroup';
 import Calendar from './Calendar';
 import Card from './Card';
 import Dropdown from './Dropdown';
 import NumberInput from './NumberInput';
+import TimePlaceInput from './TimePlaceInput';
 import ViewDropdown from './ViewDropdown';
 import View from './View';
 
@@ -90,6 +92,7 @@ export default function App() {
   }, [queryParams]);
 
   const [views, setViews] = useQueryParams('view', ['spc-500mb', 'spc-3cvr']);
+  const [collapsedViews, setCollapsedViews] = useState<boolean[]>([]);
   const [sectorQueryParam, setSectorQueryParam] = useQueryParam('sector');
   const [inputDateString, setInputDateString] = useQueryParam('time');
   const [locationQueryParam] = useQueryParam('location');
@@ -230,7 +233,7 @@ export default function App() {
           tw="flex justify-center items-center bg-[#0005] dark:bg-[#000a] fixed top-0 bottom-0 left-0 right-0 z-10"
           onClick={() => setModal(undefined)}
         >
-          <div onClick={(e) => e.stopPropagation()}>
+          <div tw="max-h-screen overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             {modal === 'calendar' ? (
               <Card tw="text-lg flex flex-col gap-4 w-full">
                 <div tw="min-h-[340px]">
@@ -254,6 +257,28 @@ export default function App() {
                     }}
                   />
                 </div>
+                <TimePlaceInput
+                  date={date}
+                  onApply={(selectedDate, selectedLocation) => {
+                    const selectedSector = selectedLocation
+                      ? getMesoSectorForLocation(selectedLocation.lat, selectedLocation.lon)
+                      : undefined;
+                    setQueryParams((current) => {
+                      const params = new URLSearchParams(current);
+                      if (selectedDate) params.set('time', formatDate(selectedDate));
+                      if (selectedLocation) {
+                        params.set('location', `${selectedLocation.lat},${selectedLocation.lon}`);
+                        params.set('sector', String(selectedSector));
+                      }
+                      return params;
+                    });
+                    if (selectedDate) setHourOffset(0);
+                    if (selectedSector !== undefined && selectedSector !== continentalMesoSector) {
+                      setToggleSector(selectedSector);
+                    }
+                    setModal(undefined);
+                  }}
+                />
                 <Button
                   onClick={() => {
                     setInputDate(undefined);
@@ -327,6 +352,8 @@ export default function App() {
           index={i}
           views={views}
           setViews={setViews}
+          collapsed={!!collapsedViews[i]}
+          setCollapsedViews={setCollapsedViews}
           darkMode={darkMode}
           date={date}
           sectorNumber={sectorNumber}
@@ -354,23 +381,30 @@ export default function App() {
         <div tw="p-3">
           <div tw="flex items-center justify-between gap-x-3">
             <Button
+              aria-label="Select date and time"
               onClick={() =>
                 setModal(modal !== 'calendar' ? 'calendar' : undefined)
               }
             >
               <FaRegCalendarAlt />
             </Button>
-            <code tw="font-bold flex-1 text-left text-lg select-none">
-              {formatDate(date)}
-              {nowOffset >= -12 && (
-                <span tw="ml-3 opacity-70 text-green-700 dark:text-green-400">
-                  {nowOffset > 0 && '+'}
-                  {nowOffset === 0
-                    ? 'Now'
-                    : `${nowOffset}${Math.abs(nowOffset) < 10 ? 'h' : ''}`}
-                </span>
-              )}
-            </code>
+            <button
+              type="button"
+              onClick={() => setModal('calendar')}
+              tw="font-bold flex-1 text-left text-lg select-none"
+            >
+              <code>
+                {formatDate(date)}
+                {nowOffset >= -12 && (
+                  <span tw="ml-3 opacity-70 text-green-700 dark:text-green-400">
+                    {nowOffset > 0 && '+'}
+                    {nowOffset === 0
+                      ? 'Now'
+                      : `${nowOffset}${Math.abs(nowOffset) < 10 ? 'h' : ''}`}
+                  </span>
+                )}
+              </code>
+            </button>
             {hourOffset ? (
               <Button onClick={() => setHourOffset(0)}>
                 <FaUndoAlt />

@@ -17,6 +17,7 @@ Use the time slider to animate through Skew-T and hodograph plots for any availa
 
 ### Composable Views
 Overlay multiple parameters at once. For example, combine the SPC mesoanalysis surface vorticity and 3CAPE parameters. Views are encoded in the URL for easy bookmarking and sharing.
+Use each view's options menu to hide or show its content without removing it.
 
 ### Other
 - Date/time navigation with keyboard shortcuts (arrow keys; Ctrl for 6-hour steps)

@@ -1,5 +1,5 @@
 import Slider from 'rc-slider';
-import { useEffect, useRef, useState } from 'react';
+import { Dispatch, SetStateAction, useEffect, useState } from 'react';
 import {
   FaAngleDoubleUp,
   FaArrowDown,
@@ -8,6 +8,8 @@ import {
   FaCloudRain,
   FaCrosshairs,
   FaEllipsisV,
+  FaEye,
+  FaEyeSlash,
   FaLayerGroup,
   FaMapMarkerAlt,
   FaRegStar,
@@ -76,6 +78,8 @@ interface ViewProps {
   index: number;
   views: string[];
   setViews: (views: string[]) => void;
+  collapsed: boolean;
+  setCollapsedViews: Dispatch<SetStateAction<boolean[]>>;
   darkMode: boolean;
   date: Date;
   sectorNumber: number;
@@ -92,6 +96,8 @@ export default function View({
   index: i,
   views,
   setViews,
+  collapsed,
+  setCollapsedViews,
   darkMode,
   date,
   sectorNumber,
@@ -158,17 +164,20 @@ export default function View({
     { lat: number; lon: number; zoom: number } | undefined
   >(undefined);
   const [locating, setLocating] = useState(false);
+  const toggleCollapsed = () =>
+    setCollapsedViews((previous) =>
+      views.map((_, index) =>
+        index === i ? !previous[index] : !!previous[index],
+      ),
+    );
 
-  // Center/zoom the sounding map on the `location` query param by default.
-  const appliedLocationRef = useRef(false);
+  // Center/zoom the sounding map when the `location` query param changes.
   useEffect(() => {
     if (
       location &&
-      !appliedLocationRef.current &&
       source.key === 'sounding' &&
       !soundingStation
     ) {
-      appliedLocationRef.current = true;
       setSoundingFlyTo({ lat: location.lat, lon: location.lon, zoom: 9 });
     }
   }, [location, source.key, soundingStation]);
@@ -202,7 +211,13 @@ export default function View({
 
   return (
     <div>
-      <div tw="flex items-center justify-between p-2">
+      <div
+        tw="flex items-center justify-between p-2"
+        css={
+          collapsed &&
+          tw`bg-gray-100 dark:bg-gray-800 border-l-4 border-gray-400 dark:border-gray-500`
+        }
+      >
         <div tw="flex flex-wrap gap-4">
           <ViewDropdown
             view={parsedView}
@@ -436,6 +451,17 @@ export default function View({
             );
           })()}
         <div tw="flex space-x-2">
+          {collapsed && (
+            <button
+              type="button"
+              aria-label="Show view"
+              title="Show view"
+              onClick={toggleCollapsed}
+              tw="px-2 py-1 text-gray-600 dark:text-gray-300"
+            >
+              <FaEyeSlash aria-hidden="true" />
+            </button>
+          )}
           {(() => {
             const viewParts = view.split(' ').filter((p) => p);
             const overlayCount =
@@ -447,6 +473,7 @@ export default function View({
               <Dropdown
                 label={
                   <div tw="flex items-center gap-2 px-2 py-1">
+                    <span tw="sr-only">View options</span>
                     {overlayCount > 0 && (
                       <span tw="ml-1 text-sm text-gray-600 dark:text-gray-300 opacity-80">
                         +{overlayCount}
@@ -458,10 +485,18 @@ export default function View({
                 anchor="bottom"
                 noCaret
               >
+                <div
+                  tw="whitespace-nowrap flex items-center gap-3"
+                  onClick={toggleCollapsed}
+                >
+                  {collapsed ? <FaEye /> : <FaEyeSlash />}
+                  <div>{collapsed ? 'Show View' : 'Hide View'}</div>
+                </div>
                 {i > 0 && canCombine(views[i - 1], views[i]) && (
                   <div
                     tw="whitespace-nowrap flex items-center gap-3"
-                    onClick={() =>
+                    onClick={() => {
+                      setCollapsedViews((previous) => spliced(previous, i, 1));
                       setViews(
                         spliced(
                           views,
@@ -469,8 +504,8 @@ export default function View({
                           2,
                           `${views[i - 1]} ${parseView(views[i]).param}`,
                         ),
-                      )
-                    }
+                      );
+                    }}
                   >
                     <FaAngleDoubleUp />
                     <div>Stack with Above</div>
@@ -484,6 +519,14 @@ export default function View({
                       const expandedViews = parts.map((part, idx) =>
                         idx === 0 ? part : `${source.key}-${part}`,
                       );
+                      setCollapsedViews((previous) =>
+                        spliced(
+                          views.map((_, index) => !!previous[index]),
+                          i,
+                          1,
+                          ...expandedViews.map(() => collapsed),
+                        ),
+                      );
                       setViews(spliced(views, i, 1, ...expandedViews));
                     }}
                   >
@@ -494,9 +537,21 @@ export default function View({
                 {i > 0 && (
                   <div
                     tw="whitespace-nowrap flex items-center gap-3"
-                    onClick={() =>
-                      setViews(spliced(views, i - 1, 2, views[i], views[i - 1]))
-                    }
+                    onClick={() => {
+                      setCollapsedViews((previous) => {
+                        const states = views.map(
+                          (_, index) => !!previous[index],
+                        );
+                        return spliced(
+                          states,
+                          i - 1,
+                          2,
+                          states[i],
+                          states[i - 1],
+                        );
+                      });
+                      setViews(spliced(views, i - 1, 2, views[i], views[i - 1]));
+                    }}
                   >
                     <FaArrowUp />
                     <div>Move Up</div>
@@ -505,9 +560,15 @@ export default function View({
                 {i < views.length - 1 && (
                   <div
                     tw="whitespace-nowrap flex items-center gap-3"
-                    onClick={() =>
-                      setViews(spliced(views, i, 2, views[i + 1], views[i]))
-                    }
+                    onClick={() => {
+                      setCollapsedViews((previous) => {
+                        const states = views.map(
+                          (_, index) => !!previous[index],
+                        );
+                        return spliced(states, i, 2, states[i + 1], states[i]);
+                      });
+                      setViews(spliced(views, i, 2, views[i + 1], views[i]));
+                    }}
                   >
                     <FaArrowDown />
                     <div>Move Down</div>
@@ -527,7 +588,10 @@ export default function View({
                 {views.length > 1 && (
                   <div
                     tw="whitespace-nowrap flex items-center gap-3"
-                    onClick={() => setViews(spliced(views, i, 1))}
+                    onClick={() => {
+                      setCollapsedViews((previous) => spliced(previous, i, 1));
+                      setViews(spliced(views, i, 1));
+                    }}
                   >
                     <FaTimes tw="text-red-700 dark:text-red-400" />
                     <div>Remove</div>
@@ -538,7 +602,7 @@ export default function View({
           })()}
         </div>
       </div>
-      {source.key === 'sounding' ? (
+      {!collapsed && (source.key === 'sounding' ? (
         soundingModel && soundingStation ? (
           <BufkitSounding
             model={soundingModel}
@@ -602,7 +666,7 @@ export default function View({
           location={location}
           onClick={onClickImage}
         />
-      )}
+      ))}
     </div>
   );
 }

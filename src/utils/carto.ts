@@ -79,3 +79,22 @@ export function projectLocationToImage(
     y: -(point.y - center.y) * params.zoom + screenCenterOffsetY,
   };
 }
+
+// Choose the regional image that places the location closest to its center.
+export function getMesoSectorForLocation(lat: number, lon: number): number {
+  let bestSector = 19;
+  let bestDistance = Infinity;
+  for (const sector of Object.keys(sectorMapParams).map(Number)) {
+    if (sector === 19) continue;
+    const point = projectLocationToImage(sector, lat, lon);
+    if (!point || point.x < 0 || point.x > 1000 || point.y < 0 || point.y > 750) {
+      continue;
+    }
+    const distance = ((point.x - 500) / 1000) ** 2 + ((point.y - 375) / 750) ** 2;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestSector = sector;
+    }
+  }
+  return bestSector;
+}

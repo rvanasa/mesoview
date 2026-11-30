@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FaArrowRight } from 'react-icons/fa';
+import { FaArrowRight, FaSpinner } from 'react-icons/fa';
 import { createNominatimGeocoder, parse } from 'timeplace';
 import 'twin.macro';
 import { formatDate, roundToNearestHour } from '../utils/date';
@@ -78,10 +78,11 @@ export default function TimePlaceInput({
         <button
           type="submit"
           aria-label={pending ? 'Looking up location' : 'Apply custom time'}
+          aria-busy={pending}
           disabled={pending || !value.trim()}
           tw="rounded-r-lg border border-l-0 border-gray-200 dark:border-gray-600 px-4 text-lg shadow-sm hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent"
         >
-          <FaArrowRight />
+          {pending ? <FaSpinner tw="animate-spin" /> : <FaArrowRight />}
         </button>
       </div>
       {error && <p role="alert" tw="text-sm text-red-600 dark:text-red-400">{error}</p>}

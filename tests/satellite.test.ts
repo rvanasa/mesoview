@@ -5,8 +5,10 @@ import {
   getSatelliteImageDirectory,
   getSatelliteForSector,
   getSatelliteProductLabel,
+  getSatelliteSectorLabel,
   parseSatelliteSelection,
   selectClosestSatelliteImage,
+  satelliteSectorsByType,
 } from '../src/utils/satellite';
 import { canCombine, parseView } from '../src/utils/source';
 
@@ -15,6 +17,23 @@ afterEach(() => {
 });
 
 describe('satellite archive parameters', () => {
+  it('uses readable labels for satellite sectors', () => {
+    expect(getSatelliteSectorLabel('southconus')).toBe('South CONUS');
+    expect(getSatelliteSectorLabel('Cen_Plains')).toBe('Central Plains');
+  });
+
+  it('includes additional IEM subregional archive sectors', () => {
+    expect(satelliteSectorsByType.subregional).toContain('ca_c_quebec');
+    expect(satelliteSectorsByType.subregional).toContain('E_Gulf_Coast');
+    expect(satelliteSectorsByType.subregional).toContain('Yucatan');
+    expect(
+      parseSatelliteSelection(
+        'goes19-subregional-E_Gulf_Coast-abi09',
+      ).sector,
+    ).toBe('E_Gulf_Coast');
+    expect(getSatelliteSectorLabel('ca_c_quebec')).toBe('Central Quebec');
+  });
+
   it('uses the GOES-19 continental CONUS ABI-09 defaults', () => {
     expect(parseSatelliteSelection()).toEqual(defaultSatelliteSelection);
     expect(

@@ -14,10 +14,14 @@ vi.mock('timeplace', async (importOriginal) => {
   const actual = await importOriginal<typeof import('timeplace')>();
   return {
     ...actual,
-    createNominatimGeocoder: () => async (query: string) =>
-      query === 'Arnett, OK'
+    createNominatimGeocoder: () => async (query: string) => {
+      if (query === 'Slow Place') {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return query === 'Arnett, OK'
         ? new actual.Place(36.135, -99.775, query)
-        : null,
+        : null;
+    },
   };
 });
 
@@ -71,6 +75,19 @@ describe('date and location input', () => {
     expect(params().get('sector')).toBe('14');
     expect(params().get('view')).toBe('surface');
     expect(screen.queryByLabelText('Custom time')).not.toBeInTheDocument();
+  });
+
+  it('shows a spinner while applying a custom time with a location', async () => {
+    setup();
+    fireEvent.click(screen.getByLabelText('Select date and time'));
+    fireEvent.change(screen.getByLabelText('Custom time'), {
+      target: { value: '2025-05-18 Slow Place' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply custom time' }));
+
+    const apply = screen.getByRole('button', { name: 'Looking up location' });
+    expect(apply).toHaveAttribute('aria-busy', 'true');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Location not found');
   });
 
   it('opens the date and time panel when clicking the area around its controls', () => {

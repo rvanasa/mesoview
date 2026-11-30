@@ -62,7 +62,16 @@ export default function App() {
   const [queryParams, setQueryParams] = useSearchParams();
   useEffect(() => {
     if (queryParams.has('param')) {
-      const views = queryParams.getAll('param').map((param) => param === 'surface' || param.startsWith('sounding-') ? param : `spc-${param}`);
+      const views = queryParams
+        .getAll('param')
+        .map((param) =>
+          param === 'surface' ||
+          param === 'satellite' ||
+          param.startsWith('sounding-') ||
+          param.startsWith('satellite-')
+            ? param
+            : `spc-${param}`,
+        );
       queryParams.delete('param');
       views.forEach((view) => queryParams.append('view', view));
       setQueryParams(queryParams.toString(), { replace: true });

@@ -146,8 +146,8 @@ export default function MesoanalysisImage({
           <div
             style={{
               position: 'absolute',
-              left: locationPoint.x,
-              top: locationPoint.y,
+              left: `${(locationPoint.x / width) * 100}%`,
+              top: `${(locationPoint.y / height) * 100}%`,
               transform: 'translate(-50%, -50%)',
               pointerEvents: 'none',
             }}

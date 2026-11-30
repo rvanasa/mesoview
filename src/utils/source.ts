@@ -1,7 +1,14 @@
 import { mesoParamMap } from './mesoanalysis';
 import { pivotalModelMap, pivotalParamMap } from './pivotal';
+import { formatSatelliteSelection, parseSatelliteSelection } from './satellite';
 
-export type SourceKey = 'unknown' | 'spc' | 'sounding' | 'surface' | 'pivotal';
+export type SourceKey =
+  | 'unknown'
+  | 'spc'
+  | 'sounding'
+  | 'surface'
+  | 'pivotal'
+  | 'satellite';
 export interface Source {
   key: SourceKey;
   name: string;
@@ -27,6 +34,11 @@ export const sources: Source[] = [
   {
     key: 'surface',
     name: 'Surface Analysis',
+    combinable: false,
+  },
+  {
+    key: 'satellite',
+    name: 'Satellite',
     combinable: false,
   },
 ];
@@ -98,6 +110,10 @@ export function formatFavoriteLabel(view: string): string {
     return source.name;
   }
 
+  if (source.key === 'satellite') {
+    return formatSatelliteSelection(parseSatelliteSelection(param));
+  }
+
   // Default: fall back to existing parseView name (which resolves meso params)
   return parsed.name || view;
 }
@@ -119,6 +135,9 @@ function resolveParamName(
       }
     }
     return param;
+  }
+  if (sourceKey === 'satellite') {
+    return 'Satellite';
   }
   return;
 }

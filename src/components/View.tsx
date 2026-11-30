@@ -37,8 +37,15 @@ import MultiStepDropdown from './MultiStepDropdown';
 import PivotalImage from './PivotalImage';
 import StationMap from './StationMap';
 import SurfaceAnalysisImage from './SurfaceAnalysisImage';
+import SatelliteImage from './SatelliteImage';
+import SatelliteControls from './SatelliteControls';
 import { ToolButton } from './ToolButton';
 import ViewDropdown from './ViewDropdown';
+import {
+  defaultSatelliteSelection,
+  getSatelliteForSector,
+  parseSatelliteSelection,
+} from '../utils/satellite';
 
 const spin = keyframes`
   from {
@@ -120,6 +127,20 @@ export default function View({
   const primaryPivotalModel = pivotalModelParams[0]?.model || 'hrrr';
   const primaryPivotalParam = pivotalModelParams[0]?.param || '';
   const pivotalRegion = getRegionFromSpcSector(sectorNumber);
+  const parsedSatelliteSelection =
+    source.key === 'satellite'
+      ? parseSatelliteSelection(param)
+      : defaultSatelliteSelection;
+  const satelliteSelection =
+    source.key === 'satellite'
+      ? {
+          ...parsedSatelliteSelection,
+          satellite: getSatelliteForSector(
+            parsedSatelliteSelection.sector,
+            date,
+          ),
+        }
+      : defaultSatelliteSelection;
 
   // State for selected model run (undefined = use most recent)
   const [selectedModelRun, setSelectedModelRun] = useState<Date>();
@@ -182,7 +203,7 @@ export default function View({
   return (
     <div>
       <div tw="flex items-center justify-between p-2">
-        <div tw="flex gap-4">
+        <div tw="flex flex-wrap gap-4">
           <ViewDropdown
             view={parsedView}
             label={
@@ -350,6 +371,22 @@ export default function View({
                 ))}
               </Dropdown>
             </>
+          )}
+          {source.key === 'satellite' && (
+            <SatelliteControls
+              date={date}
+              selection={satelliteSelection}
+              onChange={(nextSelection) =>
+                setViews(
+                  spliced(
+                    views,
+                    i,
+                    1,
+                    `satellite-${nextSelection.satellite}-${nextSelection.sectorType}-${nextSelection.sector}-${nextSelection.plotType}`,
+                  ),
+                )
+              }
+            />
           )}
         </div>
         {source.key !== 'sounding' &&
@@ -543,6 +580,13 @@ export default function View({
             ...mp,
             selectedRun: selectedModelRun,
           }))}
+          darkMode={darkMode}
+          onClick={onClickImage}
+        />
+      ) : source.key === 'satellite' ? (
+        <SatelliteImage
+          date={date}
+          selection={satelliteSelection}
           darkMode={darkMode}
           onClick={onClickImage}
         />

@@ -1,5 +1,12 @@
 import { ReactNode, useCallback, useMemo } from 'react';
-import { FaBolt, FaCloud, FaLayerGroup, FaMap, FaStar } from 'react-icons/fa';
+import {
+  FaBolt,
+  FaCloud,
+  FaLayerGroup,
+  FaMap,
+  FaSatelliteDish,
+  FaStar,
+} from 'react-icons/fa';
 import { useFavorites } from '../contexts/FavoritesContext';
 import { spcMesoanalysisParams } from '../utils/mesoanalysis';
 import { isParamAvailableForModel, pivotalModels } from '../utils/pivotal';
@@ -88,6 +95,13 @@ export default function ViewDropdown({
         label: 'Sounding',
         icon: <FaCloud />,
         onClick: () => onSelect('sounding'),
+      },
+      {
+        id: 'satellite',
+        label: 'Satellite',
+        icon: <FaSatelliteDish />,
+        onClick: () =>
+          onSelect('satellite-goes19-continental-conus-abi09'),
       },
     ];
 

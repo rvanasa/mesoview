@@ -380,31 +380,34 @@ export default function App() {
       >
         <div tw="p-3">
           <div tw="flex items-center justify-between gap-x-3">
-            <Button
-              aria-label="Select date and time"
-              onClick={() =>
-                setModal(modal !== 'calendar' ? 'calendar' : undefined)
-              }
-            >
-              <FaRegCalendarAlt />
-            </Button>
-            <button
-              type="button"
+            <div
               onClick={() => setModal('calendar')}
-              tw="font-bold flex-1 text-left text-lg select-none"
+              tw="inline-flex items-center gap-x-3 p-1 cursor-pointer"
             >
-              <code>
-                {formatDate(date)}
-                {nowOffset >= -12 && (
-                  <span tw="ml-3 opacity-70 text-green-700 dark:text-green-400">
-                    {nowOffset > 0 && '+'}
-                    {nowOffset === 0
-                      ? 'Now'
-                      : `${nowOffset}${Math.abs(nowOffset) < 10 ? 'h' : ''}`}
-                  </span>
-                )}
-              </code>
-            </button>
+              <Button
+                aria-label="Select date and time"
+                onClick={() => setModal('calendar')}
+              >
+                <FaRegCalendarAlt />
+              </Button>
+              <button
+                type="button"
+                onClick={() => setModal('calendar')}
+                tw="font-bold text-left text-lg select-none"
+              >
+                <code>
+                  {formatDate(date)}
+                  {nowOffset >= -12 && (
+                    <span tw="ml-3 opacity-70 text-green-700 dark:text-green-400">
+                      {nowOffset > 0 && '+'}
+                      {nowOffset === 0
+                        ? 'Now'
+                        : `${nowOffset}${Math.abs(nowOffset) < 10 ? 'h' : ''}`}
+                    </span>
+                  )}
+                </code>
+              </button>
+            </div>
             {hourOffset ? (
               <Button onClick={() => setHourOffset(0)}>
                 <FaUndoAlt />

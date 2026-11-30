@@ -2,7 +2,28 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { bufkitSoundingToProfile, parseBufkitFile } from '../src/utils/bufkit';
-import { getParcel } from '../src/utils/parcel';
+import {
+  getParcel,
+  mixingRatio,
+  saturationVaporPressure,
+  virtualTemperature,
+} from '../src/utils/parcel';
+
+function getInitialParcelTemperature(
+  profile: ReturnType<typeof bufkitSoundingToProfile>,
+  index: number,
+): number {
+  const mixingRatioGkg = mixingRatio(
+    profile.pressureHPa[index],
+    saturationVaporPressure(profile.dewC[index]),
+  );
+  return (
+    virtualTemperature(
+      profile.tempC[index] + 273.15,
+      mixingRatioGkg,
+    ) - 273.15
+  );
+}
 
 describe('Parcel Calculation', () => {
   let profile: ReturnType<typeof bufkitSoundingToProfile>;
@@ -19,8 +40,7 @@ describe('Parcel Calculation', () => {
 
     expect(parcel.pressureHPa.length).toBeGreaterThan(0);
     expect(parcel.tempC.length).toBe(parcel.pressureHPa.length);
-    // At surface, parcel temp should equal environmental temp
-    expect(parcel.tempC[0]).toBeCloseTo(profile.tempC[0], 1);
+    expect(parcel.tempC[0]).toBeCloseTo(getInitialParcelTemperature(profile, 0), 3);
   });
 
   it('should calculate LCL below surface pressure', () => {
@@ -107,10 +127,10 @@ describe('Parcel Calculation', () => {
     }
   });
 
-  it('should match environmental conditions at starting level', () => {
+  it('should match starting pressure and virtual temperature', () => {
     const parcel = getParcel(profile, 0);
 
     expect(parcel.pressureHPa[0]).toBeCloseTo(profile.pressureHPa[0], 0.1);
-    expect(parcel.tempC[0]).toBeCloseTo(profile.tempC[0], 0.5);
+    expect(parcel.tempC[0]).toBeCloseTo(getInitialParcelTemperature(profile, 0), 3);
   });
 });

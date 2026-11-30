@@ -46,7 +46,7 @@ describe('date and location input', () => {
   it('shows the displayed hour as the placeholder and enables apply only for nonblank input', () => {
     setup();
     fireEvent.keyDown(document, { key: 'ArrowRight' });
-    fireEvent.click(screen.getByRole('button', { name: /2024-01-01 01z/i }));
+    fireEvent.click(screen.getByLabelText('Select date and time'));
     const input = screen.getByPlaceholderText('2024-01-01 01z');
     const apply = screen.getByRole('button', { name: 'Apply custom time' });
     expect(apply).toBeDisabled();
@@ -60,6 +60,7 @@ describe('date and location input', () => {
   it('opens the calendar from the displayed date and applies a local time and named place together', async () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: /2024-01-01 00z/i }));
+    expect(screen.getByLabelText('Custom time')).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Apply custom time' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Custom time'), {
       target: { value: '2025-05-18 5:30pm Arnett, OK' },
@@ -70,6 +71,15 @@ describe('date and location input', () => {
     expect(params().get('sector')).toBe('14');
     expect(params().get('view')).toBe('surface');
     expect(screen.queryByLabelText('Custom time')).not.toBeInTheDocument();
+  });
+
+  it('opens the date and time panel when clicking the area around its controls', () => {
+    setup();
+    const dateTimeArea =
+      screen.getByLabelText('Select date and time').parentElement;
+    if (!dateTimeArea) throw new Error('Date/time control area not found');
+    fireEvent.click(dateTimeArea);
+    expect(screen.getByLabelText('Custom time')).toHaveFocus();
   });
 
   it('keeps the existing location and sector when applying only a time', async () => {

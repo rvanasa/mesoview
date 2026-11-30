@@ -62,7 +62,7 @@ describe('satellite archive parameters', () => {
       'goes17',
     );
     expect(getSatelliteProductLabel('abi11')).toBe(
-      'Cloud Top Phase (ABI-11)',
+      '11: Cloud Top Phase',
     );
   });
 

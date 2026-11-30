@@ -5,7 +5,7 @@ import {
   screen,
   within,
 } from '@testing-library/react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   afterAll,
   afterEach,
@@ -26,7 +26,14 @@ vi.mock('../src/components/MesoanalysisImage', () => ({
 vi.mock('../src/components/ViewDropdown', () => ({
   default: ({ view }: { view: { param: string } }) => <div>{view.param}</div>,
 }));
-
+vi.mock('../src/utils/isDevMode', () => ({ isDevMode: false }));
+vi.mock('../src/contexts/FavoritesContext', () => ({
+  FavoritesProvider: ({ children }: { children: ReactNode }) => children,
+  useFavorites: () => ({
+    toggleFavorite: () => {},
+    isFavorite: () => false,
+  }),
+}));
 function Views({ initialViews }: { initialViews: string[] }) {
   const [views, setViews] = useState(initialViews);
   const [collapsedViews, setCollapsedViews] = useState<boolean[]>([]);
@@ -80,7 +87,6 @@ afterAll(() => vi.unstubAllGlobals());
 
 afterEach(() => {
   cleanup();
-  localStorage.clear();
 });
 
 describe('view visibility', () => {

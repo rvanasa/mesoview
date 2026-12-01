@@ -100,9 +100,10 @@ export default function SatelliteControls({
           }
           anchor={sectorAnchor}
           items={items}
-          searchComponent={(close) => (
+          searchComponent={(close, inputRef) => (
             <SatelliteSectorSearch
               options={searchOptions}
+              inputRef={inputRef}
               onSelect={(sectorType, sector) => {
                 onChange({
                   ...selection,

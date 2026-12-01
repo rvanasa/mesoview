@@ -213,4 +213,19 @@ describe('satellite time selection', () => {
     });
     expect(screen.getByText('2026-06-18 00z')).toBeInTheDocument();
   });
+
+  it('uses the configured minute slider step with satellite views', async () => {
+    setup('?view=satellite-abi09&time=2026-06-17+22z&minterval=5');
+    await act(async () =>
+      fireEvent.keyDown(screen.getByRole('slider'), {
+        key: 'ArrowRight',
+        keyCode: 39,
+      }),
+    );
+    expect(screen.getByText('2026-06-17 22:05z')).toBeInTheDocument();
+
+    const buttons = document.querySelectorAll('.button');
+    await act(async () => fireEvent.click(buttons[buttons.length - 1]));
+    expect(screen.getByText('Slider interval (minutes):')).toBeInTheDocument();
+  });
 });

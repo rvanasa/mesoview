@@ -1,6 +1,7 @@
 import {
   ChangeEvent,
   KeyboardEvent,
+  RefObject,
   useCallback,
   useMemo,
   useState,
@@ -18,12 +19,14 @@ export interface SatelliteSectorSearchOption {
 
 export interface SatelliteSectorSearchProps {
   options: SatelliteSectorSearchOption[];
+  inputRef: RefObject<HTMLInputElement>;
   onSelect: (sectorType: string, sector: string) => void;
   onClose: () => void;
 }
 
 export default function SatelliteSectorSearch({
   options,
+  inputRef,
   onSelect,
   onClose,
 }: SatelliteSectorSearchProps) {
@@ -83,7 +86,7 @@ export default function SatelliteSectorSearch({
             value={searchQuery}
             onChange={handleSearchChange}
             onKeyDown={handleKeyDown}
-            autoFocus
+            ref={inputRef}
           />
         </div>
       </div>

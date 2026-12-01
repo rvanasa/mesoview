@@ -148,6 +148,9 @@ export default function App() {
   const [sliderInterval, setSliderInterval] = useState(
     +queryParams.get('interval')! || 1,
   );
+  const [sliderMinuteInterval, setSliderMinuteInterval] = useState(
+    +queryParams.get('minterval')! || 1,
+  );
   const [toggleSector, setToggleSector] = useLocalStorage<number>(
     'mesoview.toggleMesoSector',
     continentalMesoSector,
@@ -485,12 +488,20 @@ export default function App() {
                   />
                 </label>
                 <label tw="flex items-center justify-between">
-                  <span>Slider interval (hours, without satellite):</span>
+                  <span>
+                    Slider interval ({hasSatelliteView ? 'minutes' : 'hours'}):
+                  </span>
                   <NumberInput
                     min={1}
                     step={1}
-                    defaultValue={sliderInterval}
-                    onChangeValue={setSliderInterval}
+                    defaultValue={
+                      hasSatelliteView ? sliderMinuteInterval : sliderInterval
+                    }
+                    onChangeValue={
+                      hasSatelliteView
+                        ? setSliderMinuteInterval
+                        : setSliderInterval
+                    }
                   />
                 </label>
                 <Button type="primary" onClick={() => setModal(undefined)}>
@@ -616,7 +627,7 @@ export default function App() {
           value={hasSatelliteView ? Math.round(hourOffset * 60) : hourOffset}
           min={-12 * sliderRange * (hasSatelliteView ? 60 : 1)}
           max={12 * sliderRange * (hasSatelliteView ? 60 : 1)}
-          step={hasSatelliteView ? 1 : sliderInterval}
+          step={hasSatelliteView ? sliderMinuteInterval : sliderInterval}
           startPoint={0}
           onChange={(value) =>
             setHourOffset((value as number) / (hasSatelliteView ? 60 : 1))

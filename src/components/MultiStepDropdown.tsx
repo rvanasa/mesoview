@@ -1,7 +1,25 @@
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, RefObject, useEffect, useRef, useState } from 'react';
 import { FaCaretDown, FaCaretUp, FaChevronLeft } from 'react-icons/fa';
 import 'twin.macro';
+
+function FocusSearchInput({
+  open,
+  shouldShowSearch,
+  inputRef,
+}: {
+  open: boolean;
+  shouldShowSearch: boolean;
+  inputRef: RefObject<HTMLInputElement>;
+}) {
+  useEffect(() => {
+    if (open && shouldShowSearch) {
+      inputRef.current?.focus();
+    }
+  }, [inputRef, open, shouldShowSearch]);
+
+  return null;
+}
 
 export interface MultiStepItem {
   id?: string;
@@ -23,7 +41,10 @@ export interface MultiStepDropdownProps {
   // Optional initial path (array of indices) to start at a specific submenu
   initialPath?: number[];
   // Optional search component to render at the top of the menu
-  searchComponent?: (close: () => void) => ReactNode;
+  searchComponent?: (
+    close: () => void,
+    inputRef: RefObject<HTMLInputElement>,
+  ) => ReactNode;
   // Optional path where search component should be shown (e.g., [0] for first submenu)
   searchAtPath?: number[];
 }
@@ -38,6 +59,7 @@ export default function MultiStepDropdown({
 }: MultiStepDropdownProps) {
   const [path, setPath] = useState<number[]>(initialPath);
   const initialPathRef = useRef(initialPath);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Update path when initialPath changes (when switching between different views)
   useEffect(() => {
@@ -92,7 +114,7 @@ export default function MultiStepDropdown({
 
   return (
     <Menu>
-      {({ close }) => (
+      {({ close, open }) => (
         <>
           <MenuButton tw="flex items-center gap-2" onClick={handleMenuOpen}>
             {label}
@@ -116,7 +138,9 @@ export default function MultiStepDropdown({
                 Back
               </MenuItem>
             )}
-            {shouldShowSearch && <div>{searchComponent(close)}</div>}
+            {shouldShowSearch && (
+              <div>{searchComponent(close, searchInputRef)}</div>
+            )}
             {currentItems.map((item, i) =>
               item.isHeader ? (
                 <div
@@ -155,6 +179,11 @@ export default function MultiStepDropdown({
               ),
             )}
           </MenuItems>
+          <FocusSearchInput
+            open={open}
+            shouldShowSearch={!!shouldShowSearch}
+            inputRef={searchInputRef}
+          />
         </>
       )}
     </Menu>

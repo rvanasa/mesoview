@@ -373,13 +373,10 @@ export default function App() {
     >
       {!!modal && (
         <div
-          css={[
-            tw`flex justify-center items-center bg-[#0005] dark:bg-[#000a] fixed top-0 bottom-0 left-0 right-0 z-10`,
-            modal === 'calendar' && tw`items-start pt-4 sm:items-center sm:pt-0`,
-          ]}
+          tw="flex justify-center items-center bg-[#0005] dark:bg-[#000a] fixed top-0 bottom-0 left-0 right-0 z-10"
           onClick={() => setModal(undefined)}
         >
-          <div tw="max-h-full overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div tw="max-h-screen overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             {modal === 'calendar' ? (
               <Card tw="text-lg flex flex-col gap-4 w-full">
                 <TimePlaceInput

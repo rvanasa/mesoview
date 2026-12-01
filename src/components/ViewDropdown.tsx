@@ -100,8 +100,7 @@ export default function ViewDropdown({
         id: 'satellite',
         label: 'Satellite',
         icon: <FaSatelliteDish />,
-        onClick: () =>
-          onSelect('satellite-goes19-continental-conus-abi09'),
+        onClick: () => onSelect('satellite-abi09'),
       },
     ];
 

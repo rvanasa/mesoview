@@ -5,7 +5,10 @@ export interface SatelliteSelection {
   plotType: string;
 }
 
-export type SatelliteSector = Pick<SatelliteSelection, 'sectorType' | 'sector'>;
+export type SatelliteSector = Pick<
+  SatelliteSelection,
+  'satellite' | 'sectorType' | 'sector'
+>;
 
 const SATELLITE_LISTING_CACHE_TTL = 5 * 60 * 1000;
 const satelliteListingCache = new Map<
@@ -128,15 +131,20 @@ export function parseSatelliteSector(
   value: string | undefined,
 ): SatelliteSector | undefined {
   if (!value) return undefined;
-  const [sectorType, sector, ...extra] = value.split('-');
+  const [satellite, sectorType, sector, ...extra] = value.split('-');
   if (
     extra.length ||
+    !satelliteOptions.some(([option]) => option === satellite) ||
     !satelliteSectorTypes.some(([type]) => type === sectorType) ||
     !satelliteSectorsByType[sectorType].includes(sector)
   ) {
     return undefined;
   }
-  return { sectorType, sector };
+  return { satellite, sectorType, sector };
+}
+
+export function formatSatelliteSector(sector: SatelliteSector): string {
+  return `${sector.satellite}-${sector.sectorType}-${sector.sector}`;
 }
 
 const satelliteSectorLabelMap = new Map<string, string>([
@@ -265,6 +273,9 @@ const sectorTypeLabelMap = new Map<string, string>(satelliteSectorTypes);
 const satelliteProductLabelMap = new Map<string, string>(satelliteProducts);
 
 export function parseSatelliteSelection(param?: string): SatelliteSelection {
+  if (param && satelliteProductLabelMap.has(param)) {
+    return { ...defaultSatelliteSelection, plotType: param };
+  }
   const [satellite, sectorType, sector, plotType] = (param || '').split('-');
   const selection = { ...defaultSatelliteSelection };
   if (satellite && satelliteLabelMap.has(satellite))
@@ -281,17 +292,6 @@ export function parseSatelliteSelection(param?: string): SatelliteSelection {
   if (plotType && satelliteProductLabelMap.has(plotType))
     selection.plotType = plotType;
   return selection;
-}
-
-export function formatSatelliteSelection(
-  selection: SatelliteSelection,
-): string {
-  const satellite =
-    satelliteLabelMap.get(selection.satellite) || selection.satellite;
-  const sector = getSatelliteSectorLabel(selection.sector);
-  const product =
-    satelliteProductLabelMap.get(selection.plotType) || selection.plotType;
-  return `Satellite · ${satellite} · ${sector} · ${product}`;
 }
 
 export function getSatelliteProductLabel(product: string): string {
@@ -332,6 +332,21 @@ export function getSatelliteImageDirectory(
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   const day = String(date.getUTCDate()).padStart(2, '0');
   return `https://mtarchive.geol.iastate.edu/${year}/${month}/${day}/cod/sat/${selection.satellite}/${selection.sectorType}/${selection.sector}/${selection.plotType}/`;
+}
+
+export function isRealtimeSatelliteDate(
+  date: Date,
+  now: Date = new Date(),
+): boolean {
+  const currentHour = Math.floor(now.getTime() / 3600000) * 3600000;
+  return date.getTime() >= currentHour;
+}
+
+export function getRealtimeSatelliteImageUrl(
+  selection: SatelliteSelection,
+): string {
+  const product = selection.plotType.replace(/^abi/, '');
+  return `https://weather.cod.edu/wxdata/satellite/${selection.sectorType}/${selection.sector}/current/${selection.sector}.${product}.jpg`;
 }
 
 export async function getSatelliteImageFilenames(

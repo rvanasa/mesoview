@@ -1,6 +1,6 @@
 import { mesoParamMap } from './mesoanalysis';
 import { pivotalModelMap, pivotalParamMap } from './pivotal';
-import { formatSatelliteSelection, parseSatelliteSelection } from './satellite';
+import { getSatelliteProductLabel, parseSatelliteSelection } from './satellite';
 
 export type SourceKey =
   | 'unknown'
@@ -76,6 +76,13 @@ export function parseView(view: string): ParsedView {
   };
 }
 
+export function normalizeSatelliteView(view: string): string {
+  const { source, param } = parseView(view);
+  return source.key === 'satellite'
+    ? `satellite-${parseSatelliteSelection(param).plotType}`
+    : view;
+}
+
 /**
  * Produce a friendly label for a favorite view without changing dropdown labels.
  * Examples:
@@ -111,7 +118,7 @@ export function formatFavoriteLabel(view: string): string {
   }
 
   if (source.key === 'satellite') {
-    return formatSatelliteSelection(parseSatelliteSelection(param));
+    return `Satellite · ${getSatelliteProductLabel(parseSatelliteSelection(param).plotType)}`;
   }
 
   // Default: fall back to existing parseView name (which resolves meso params)

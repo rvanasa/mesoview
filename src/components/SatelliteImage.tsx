@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
+  getRealtimeSatelliteImageUrl,
   getSatelliteImageFilenames,
   getSatelliteImageDirectory,
+  isRealtimeSatelliteDate,
   SatelliteSelection,
   selectClosestSatelliteImage,
 } from '../utils/satellite';
@@ -21,10 +23,26 @@ export default function SatelliteImage({
   onClick,
 }: SatelliteImageProps) {
   const [imageUrl, setImageUrl] = useState<string>();
+  const [imageRefresh, setImageRefresh] = useState(() => Date.now());
   const dateTimestamp = date.getTime();
   const { satellite, sectorType, sector, plotType } = selection;
+  const realtime = isRealtimeSatelliteDate(date);
 
   useEffect(() => {
+    if (!realtime) return;
+    const interval = window.setInterval(
+      () => setImageRefresh(Date.now()),
+      60_000,
+    );
+    return () => window.clearInterval(interval);
+  }, [realtime]);
+
+  useEffect(() => {
+    if (realtime) {
+      setImageUrl(undefined);
+      return;
+    }
+
     let cancelled = false;
     const archiveDate = new Date(dateTimestamp);
     const directoryUrl = getSatelliteImageDirectory(archiveDate, {
@@ -61,6 +79,7 @@ export default function SatelliteImage({
     sectorType,
     sector,
     plotType,
+    realtime,
   ]);
 
   return (
@@ -68,10 +87,10 @@ export default function SatelliteImage({
       style={{ position: 'relative', background: darkMode ? 'black' : 'white' }}
       onClick={onClick}
     >
-      {imageUrl && (
+      {realtime ? (
         <CachedImage
-          src={imageUrl}
-          alt="Satellite imagery"
+          src={`${getRealtimeSatelliteImageUrl(selection)}?v=${imageRefresh}`}
+          alt="Latest satellite imagery"
           width={1600}
           height={900}
           proxy
@@ -82,6 +101,22 @@ export default function SatelliteImage({
             objectFit: 'contain',
           }}
         />
+      ) : (
+        imageUrl && (
+          <CachedImage
+            src={imageUrl}
+            alt="Satellite imagery"
+            width={1600}
+            height={900}
+            proxy
+            style={{
+              display: 'block',
+              width: '100%',
+              aspectRatio: '16 / 9',
+              objectFit: 'contain',
+            }}
+          />
+        )
       )}
     </div>
   );

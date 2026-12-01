@@ -74,7 +74,9 @@ describe('shared satellite sector', () => {
       'goes18/regional/northwest/abi09',
       'goes18/regional/northwest/abi13',
     ]);
-    expect(params().get('satSector')).toBe('regional-northwest');
+    expect(params().get('satsector')).toBe('goes18-regional-northwest');
+    expect(params().get('satSector')).toBeNull();
+    expect(params().getAll('view')).toEqual(['satellite-abi09', 'satellite-abi13']);
     expect(params().get('sector')).toBe('14');
 
     fireEvent.click(screen.getAllByTestId('satellite-image')[1]);
@@ -95,12 +97,14 @@ describe('shared satellite sector', () => {
     expect(screen.getAllByTestId('satellite-image')[1]).toHaveTextContent(
       'goes18/regional/northwest/abi13',
     );
-    expect(params().get('satSector')).toBe('regional-northwest');
+    expect(params().get('satsector')).toBe('goes18-regional-northwest');
+    expect(params().getAll('view')).toEqual(['satellite-abi01', 'satellite-abi13']);
   });
 
   it('initializes from a legacy view and keeps that sector when the view is removed', () => {
     setup('?view=satellite-goes18-subregional-Baja-abi09&view=satellite-goes19-continental-conus-abi13&time=2024-01-01+00z');
-    expect(params().get('satSector')).toBe('subregional-Baja');
+    expect(params().get('satsector')).toBe('goes18-subregional-Baja');
+    expect(params().getAll('view')).toEqual(['satellite-abi09', 'satellite-abi13']);
     expect(screen.getAllByTestId('satellite-image')[1]).toHaveTextContent(
       'goes18/subregional/Baja/abi13',
     );
@@ -127,21 +131,63 @@ describe('shared satellite sector', () => {
   });
 
   it('uses the shared URL sector over legacy per-view sectors', () => {
-    setup('?view=satellite-goes19-regional-central-abi09&view=satellite-goes19-subregional-Baja-abi13&satSector=subregional-Texas&time=2026-06-25+00z');
+    setup('?view=satellite-goes19-regional-central-abi09&view=satellite-goes19-subregional-Baja-abi13&satsector=goes16-subregional-Texas&time=2026-06-25+00z');
     expect(screen.getAllByTestId('satellite-image').map((image) => image.textContent)).toEqual([
-      'goes19/subregional/Texas/abi09',
-      'goes19/subregional/Texas/abi13',
+      'goes16/subregional/Texas/abi09',
+      'goes16/subregional/Texas/abi13',
     ]);
   });
 
+  it('keeps the specified satellite when changing the displayed time', () => {
+    setup('?view=satellite-abi09&satsector=goes19-continental-conus&time=2025-04-07+00z');
+    fireEvent.keyDown(document, { key: 'ArrowLeft' });
+    expect(screen.getByTestId('satellite-image')).toHaveTextContent(
+      'goes19/continental/conus/abi09',
+    );
+    expect(params().get('satsector')).toBe('goes19-continental-conus');
+  });
+
   it('remembers the last satellite sector after reopening a CONUS view', () => {
-    setup('?view=satellite&satSector=subregional-Texas&time=2026-06-25+00z');
+    setup('?view=satellite&satsector=goes16-subregional-Texas&time=2026-06-25+00z');
     fireEvent.click(screen.getByTestId('satellite-image'));
     cleanup();
     setup('?view=satellite&time=2026-06-25+00z');
     fireEvent.click(screen.getByTestId('satellite-image'));
     expect(screen.getByTestId('satellite-image')).toHaveTextContent(
-      'goes19/subregional/Texas/abi09',
+      'goes16/subregional/Texas/abi09',
     );
+  });
+
+  it('migrates the previous shared sector query and legacy param links', () => {
+    setup('?param=satellite-goes19-regional-central-abi13&satSector=subregional-Baja&time=2024-01-01+00z');
+    expect(params().getAll('view')).toEqual(['satellite-abi13']);
+    expect(params().get('satSector')).toBeNull();
+    expect(params().get('satsector')).toBe('goes18-subregional-Baja');
+    expect(screen.getByTestId('satellite-image')).toHaveTextContent(
+      'goes18/subregional/Baja/abi13',
+    );
+  });
+
+  it('migrates legacy satellite favorites to product-only views', () => {
+    localStorage.setItem(
+      'mesoview.favorites',
+      JSON.stringify(['satellite-goes18-subregional-Baja-abi13']),
+    );
+    setup('?view=satellite-abi13&satsector=goes16-subregional-Texas&time=2026-06-25+00z');
+    fireEvent.click(screen.getByRole('button', { name: /View options/ }));
+    expect(screen.getByText('Unfavorite')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('mesoview.favorites') || '[]')).toEqual([
+      'satellite-abi13',
+    ]);
+  });
+
+  it('restores a previously stored sector without a satellite identifier', () => {
+    localStorage.setItem(
+      'mesoview.toggleSatelliteSector',
+      JSON.stringify('regional-northwest'),
+    );
+    setup('?view=satellite-abi09&time=2024-01-01+00z');
+    fireEvent.click(screen.getByTestId('satellite-image'));
+    expect(params().get('satsector')).toBe('goes18-regional-northwest');
   });
 });

@@ -5,7 +5,9 @@ import {
   getSatelliteImageDirectory,
   getSatelliteForSector,
   getSatelliteProductLabel,
+  getRealtimeSatelliteImageUrl,
   getSatelliteSectorLabel,
+  isRealtimeSatelliteDate,
   parseSatelliteSelection,
   parseSatelliteSector,
   selectClosestSatelliteImage,
@@ -19,13 +21,15 @@ afterEach(() => {
 
 describe('satellite archive parameters', () => {
   it('validates shared sector query values', () => {
-    expect(parseSatelliteSector('subregional-Texas')).toEqual({
+    expect(parseSatelliteSector('goes19-subregional-Texas')).toEqual({
+      satellite: 'goes19',
       sectorType: 'subregional',
       sector: 'Texas',
     });
-    expect(parseSatelliteSector('regional-Texas')).toBeUndefined();
-    expect(parseSatelliteSector('__proto__-anything')).toBeUndefined();
-    expect(parseSatelliteSector('regional-central-extra')).toBeUndefined();
+    expect(parseSatelliteSector('goes19-regional-Texas')).toBeUndefined();
+    expect(parseSatelliteSector('goes19-__proto__-anything')).toBeUndefined();
+    expect(parseSatelliteSector('goes19-regional-central-extra')).toBeUndefined();
+    expect(parseSatelliteSector('unknown-regional-central')).toBeUndefined();
   });
   it('uses readable labels for satellite sectors', () => {
     expect(getSatelliteSectorLabel('southconus')).toBe('South CONUS');
@@ -56,6 +60,35 @@ describe('satellite archive parameters', () => {
     );
   });
 
+  it('uses CoD live imagery for the current hour and future dates', () => {
+    const now = new Date('2026-06-17T22:29:00Z');
+    expect(
+      isRealtimeSatelliteDate(new Date('2026-06-17T22:00:00Z'), now),
+    ).toBe(true);
+    expect(
+      isRealtimeSatelliteDate(new Date('2026-06-17T23:00:00Z'), now),
+    ).toBe(true);
+    expect(
+      isRealtimeSatelliteDate(new Date('2026-06-17T21:59:59Z'), now),
+    ).toBe(false);
+  });
+
+  it('builds a direct CoD live image URL matching the selected sector and product', () => {
+    expect(getRealtimeSatelliteImageUrl(defaultSatelliteSelection)).toBe(
+      'https://weather.cod.edu/wxdata/satellite/continental/conus/current/conus.09.jpg',
+    );
+    expect(
+      getRealtimeSatelliteImageUrl({
+        ...defaultSatelliteSelection,
+        sectorType: 'subregional',
+        sector: 'Cen_Plains',
+        plotType: 'truecolor',
+      }),
+    ).toBe(
+      'https://weather.cod.edu/wxdata/satellite/subregional/Cen_Plains/current/Cen_Plains.truecolor.jpg',
+    );
+  });
+
   it('selects the closest timestamped archive image and skips invalid filenames', () => {
     expect(
       selectClosestSatelliteImage(
@@ -71,10 +104,11 @@ describe('satellite archive parameters', () => {
   });
 
   it('parses satellite views as non-combinable archive selections', () => {
-    const view = parseView('satellite-goes19-continental-conus-abi09');
+    const view = parseView('satellite-abi09');
     expect(view.source.key).toBe('satellite');
     expect(view.name).toBe('Satellite');
-    expect(canCombine('satellite-goes19-continental-conus-abi09', 'satellite-goes18-continental-conus-abi09')).toBe(false);
+    expect(parseSatelliteSelection('abi13').plotType).toBe('abi13');
+    expect(canCombine('satellite-abi09', 'satellite-abi13')).toBe(false);
   });
 
   it('resolves archived satellites by sector and date', () => {

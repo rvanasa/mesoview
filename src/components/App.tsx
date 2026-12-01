@@ -25,9 +25,11 @@ import {
   mesoSectorMap,
   mesoSectors,
 } from '../utils/mesoanalysis';
-import { parseView } from '../utils/source';
+import { normalizeSatelliteView, parseView } from '../utils/source';
 import {
   defaultSatelliteSelection,
+  formatSatelliteSector,
+  getSatelliteForSector,
   parseSatelliteSector,
   parseSatelliteSelection,
   SatelliteSector,
@@ -45,11 +47,16 @@ import ViewDropdown from './ViewDropdown';
 import View from './View';
 
 const defaultMesoSector = 13; // Central U.S.
-const defaultSatelliteToggleSector: SatelliteSector = {
-  sectorType: 'regional',
-  sector: 'central',
-};
 const defaultHour = 23;
+
+function parseLegacySatelliteSector(value: string | undefined, date: Date) {
+  if (!value) return undefined;
+  const sector = parseSatelliteSector(`goes19-${value}`);
+  return sector && {
+    ...sector,
+    satellite: getSatelliteForSector(sector.sector, date),
+  };
+}
 
 type CheckboxKey = 'counties' | 'highways' | 'radar' | 'warnings' | 'spcday1';
 const checkboxLabels: Record<CheckboxKey, string> = {
@@ -74,6 +81,7 @@ export default function App() {
   const [queryParams, setQueryParams] = useSearchParams();
   useEffect(() => {
     if (queryParams.has('param')) {
+      const params = new URLSearchParams(queryParams);
       const views = queryParams
         .getAll('param')
         .map((param) =>
@@ -84,9 +92,9 @@ export default function App() {
             ? param
             : `spc-${param}`,
         );
-      queryParams.delete('param');
-      views.forEach((view) => queryParams.append('view', view));
-      setQueryParams(queryParams.toString(), { replace: true });
+      params.delete('param');
+      views.forEach((view) => params.append('view', view));
+      setQueryParams(params, { replace: true });
     }
   }, [queryParams, setQueryParams]);
 
@@ -105,7 +113,7 @@ export default function App() {
   const [collapsedViews, setCollapsedViews] = useState<boolean[]>([]);
   const [sectorQueryParam, setSectorQueryParam] = useQueryParam('sector');
   const [satelliteSectorParam, setSatelliteSectorParam] =
-    useQueryParam('satSector');
+    useQueryParam('satsector');
   const [inputDateString, setInputDateString] = useQueryParam('time');
   const [locationQueryParam] = useQueryParam('location');
   const location = useMemo(
@@ -126,7 +134,7 @@ export default function App() {
   const [toggleSatelliteSector, setToggleSatelliteSector] =
     useLocalStorage<string>(
       'mesoview.toggleSatelliteSector',
-      `${defaultSatelliteToggleSector.sectorType}-${defaultSatelliteToggleSector.sector}`,
+      'regional-central',
     );
   const [detailedSoundings, setDetailedSoundings] = useState(false);
   const [darkMode, setDarkMode] = useLocalStorage<boolean>(
@@ -219,38 +227,57 @@ export default function App() {
   const legacySatelliteSelection = firstSatelliteView
     ? parseSatelliteSelection(parseView(firstSatelliteView).param)
     : defaultSatelliteSelection;
-  const satelliteSector = parseSatelliteSector(satelliteSectorParam) ?? {
-    sectorType: legacySatelliteSelection.sectorType,
-    sector: legacySatelliteSelection.sector,
-  };
+  const legacySector =
+    parseLegacySatelliteSector(
+      queryParams.get('satSector') ?? undefined,
+      date,
+    ) ?? {
+      satellite: getSatelliteForSector(legacySatelliteSelection.sector, date),
+      sectorType: legacySatelliteSelection.sectorType,
+      sector: legacySatelliteSelection.sector,
+    };
+  const satelliteSector =
+    parseSatelliteSector(satelliteSectorParam) ?? legacySector;
+  const initialSatelliteSector = formatSatelliteSector(legacySector);
 
   useEffect(() => {
-    if (firstSatelliteView && satelliteSectorParam === undefined) {
-      setQueryParams(
-        (current) => {
-          const params = new URLSearchParams(current);
-          if (!params.has('satSector')) {
-            params.set(
-              'satSector',
-              `${legacySatelliteSelection.sectorType}-${legacySatelliteSelection.sector}`,
-            );
-          }
-          return params;
-        },
-        { replace: true },
-      );
+    if (queryParams.has('param')) return;
+    const params = new URLSearchParams(queryParams);
+    let changed = false;
+    const normalizedViews = params.getAll('view').map((view) => {
+      const normalized = normalizeSatelliteView(view);
+      if (normalized !== view) changed = true;
+      return normalized;
+    });
+    if (changed) {
+      params.delete('view');
+      normalizedViews.forEach((view) => params.append('view', view));
     }
+    if (
+      !params.has('satsector') &&
+      (firstSatelliteView || params.has('satSector'))
+    ) {
+      params.set('satsector', initialSatelliteSector);
+      changed = true;
+    }
+    if (params.has('satSector')) {
+      params.delete('satSector');
+      changed = true;
+    }
+    if (changed) setQueryParams(params, { replace: true });
   }, [
     firstSatelliteView,
-    satelliteSectorParam,
-    legacySatelliteSelection.sectorType,
-    legacySatelliteSelection.sector,
+    initialSatelliteSector,
+    queryParams,
     setQueryParams,
   ]);
 
   const setSharedSatelliteSector = (nextSector: SatelliteSector) => {
-    const value = `${nextSector.sectorType}-${nextSector.sector}`;
-    if (value !== 'continental-conus') {
+    const value = formatSatelliteSector(nextSector);
+    if (
+      nextSector.sectorType !== 'continental' ||
+      nextSector.sector !== 'conus'
+    ) {
       setToggleSatelliteSector(value);
     }
     setSatelliteSectorParam(value);
@@ -261,17 +288,28 @@ export default function App() {
       satelliteSector.sectorType === 'continental' &&
       satelliteSector.sector === 'conus'
     ) {
-      const previous = parseSatelliteSector(toggleSatelliteSector);
+      const previous =
+        parseSatelliteSector(toggleSatelliteSector) ??
+        parseLegacySatelliteSector(toggleSatelliteSector, date);
       setSharedSatelliteSector(
-        previous && toggleSatelliteSector !== 'continental-conus'
+        previous &&
+          (previous.sectorType !== 'continental' || previous.sector !== 'conus')
           ? previous
-          : defaultSatelliteToggleSector,
+          : {
+              satellite: getSatelliteForSector('central', date),
+              sectorType: 'regional',
+              sector: 'central',
+            },
       );
     } else {
-      setToggleSatelliteSector(
-        `${satelliteSector.sectorType}-${satelliteSector.sector}`,
+      setToggleSatelliteSector(formatSatelliteSector(satelliteSector));
+      setSatelliteSectorParam(
+        formatSatelliteSector({
+          satellite: getSatelliteForSector('conus', date),
+          sectorType: 'continental',
+          sector: 'conus',
+        }),
       );
-      setSatelliteSectorParam('continental-conus');
     }
   };
 

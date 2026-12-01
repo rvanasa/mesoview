@@ -1,5 +1,6 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useEffect } from 'react';
 import { useLocalStorage } from 'usehooks-ts';
+import { normalizeSatelliteView } from '../utils/source';
 
 type FavoritesContextValue = {
   favorites: string[];
@@ -17,6 +18,16 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     'mesoview.favorites',
     [],
   );
+
+  useEffect(() => {
+    const normalized = Array.from(new Set(favorites.map(normalizeSatelliteView)));
+    if (
+      normalized.length !== favorites.length ||
+      normalized.some((favorite, index) => favorite !== favorites[index])
+    ) {
+      setFavorites(normalized);
+    }
+  }, [favorites, setFavorites]);
 
   const toggleFavorite = (view: string) =>
     setFavorites((prev) =>

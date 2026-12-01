@@ -45,7 +45,6 @@ import { ToolButton } from './ToolButton';
 import ViewDropdown from './ViewDropdown';
 import {
   defaultSatelliteSelection,
-  getSatelliteForSector,
   parseSatelliteSelection,
   SatelliteSector,
 } from '../utils/satellite';
@@ -149,10 +148,6 @@ export default function View({
       ? {
           ...parsedSatelliteSelection,
           ...satelliteSector,
-          satellite: getSatelliteForSector(
-            satelliteSector.sector,
-            date,
-          ),
         }
       : defaultSatelliteSelection;
 
@@ -401,6 +396,7 @@ export default function View({
               selection={satelliteSelection}
               onChange={(nextSelection) => {
                 if (
+                  nextSelection.satellite !== satelliteSelection.satellite ||
                   nextSelection.sectorType !== satelliteSelection.sectorType ||
                   nextSelection.sector !== satelliteSelection.sector
                 ) {
@@ -413,7 +409,7 @@ export default function View({
                       views,
                       i,
                       1,
-                      `satellite-${nextSelection.satellite}-${nextSelection.sectorType}-${nextSelection.sector}-${nextSelection.plotType}`,
+                      `satellite-${nextSelection.plotType}`,
                     ),
                   );
                 }

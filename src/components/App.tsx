@@ -16,6 +16,8 @@ import useListener from '../hooks/useListener';
 import { useQueryParam, useQueryParams } from '../hooks/useQueryParam';
 import {
   formatDate,
+  getHourOffset,
+  HOUR,
   parseDate,
   plusHours,
   roundToNearestHour,
@@ -115,6 +117,13 @@ export default function App() {
   const [satelliteSectorParam, setSatelliteSectorParam] =
     useQueryParam('satsector');
   const [inputDateString, setInputDateString] = useQueryParam('time');
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    // At exactly half past, the previous hour still rounds to "Now".
+    const delay = HOUR - ((Date.now() + HOUR / 2) % HOUR) + 1;
+    const timer = window.setTimeout(() => setNow(Date.now()), delay);
+    return () => window.clearTimeout(timer);
+  }, [now]);
   const [locationQueryParam] = useQueryParam('location');
   const location = useMemo(
     () => parseLocation(locationQueryParam),
@@ -169,7 +178,7 @@ export default function App() {
 
   const inputDate = inputDateString
     ? parseDate(inputDateString, defaultHour)
-    : roundToNearestHour(new Date());
+    : roundToNearestHour(new Date(now));
   const setInputDate = useCallback(
     (date: Date | undefined) => {
       setInputDateString(date && formatDate(date));
@@ -198,7 +207,7 @@ export default function App() {
 
   const date = new Date(inputDate.getTime() + 3600000 * hourOffset);
 
-  const nowOffset = Math.round((date.getTime() - Date.now()) / 3600000);
+  const nowOffset = getHourOffset(date, new Date(now));
 
   const layers: string[] = useMemo(
     () =>

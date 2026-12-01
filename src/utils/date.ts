@@ -3,6 +3,10 @@ export const MINUTE = 60 * SECOND;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
+export function getHourOffset(date: Date, now: Date): number {
+  return Math.round((date.getTime() - now.getTime()) / HOUR);
+}
+
 export default function zeroPad(value: number, digits: number): string {
   return String(value).padStart(digits, '0');
 }

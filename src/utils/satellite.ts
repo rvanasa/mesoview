@@ -1,3 +1,5 @@
+import { getHourOffset } from './date';
+
 export interface SatelliteSelection {
   satellite: string;
   sectorType: string;
@@ -338,8 +340,7 @@ export function isRealtimeSatelliteDate(
   date: Date,
   now: Date = new Date(),
 ): boolean {
-  const currentHour = Math.floor(now.getTime() / 3600000) * 3600000;
-  return date.getTime() >= currentHour;
+  return getHourOffset(date, now) >= 0;
 }
 
 export function getRealtimeSatelliteImageUrl(

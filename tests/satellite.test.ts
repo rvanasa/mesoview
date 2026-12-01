@@ -60,7 +60,7 @@ describe('satellite archive parameters', () => {
     );
   });
 
-  it('uses CoD live imagery for the current hour and future dates', () => {
+  it('uses live imagery for Now and future hours across the half-hour boundary', () => {
     const now = new Date('2026-06-17T22:29:00Z');
     expect(
       isRealtimeSatelliteDate(new Date('2026-06-17T22:00:00Z'), now),
@@ -69,8 +69,26 @@ describe('satellite archive parameters', () => {
       isRealtimeSatelliteDate(new Date('2026-06-17T23:00:00Z'), now),
     ).toBe(true);
     expect(
-      isRealtimeSatelliteDate(new Date('2026-06-17T21:59:59Z'), now),
+      isRealtimeSatelliteDate(new Date('2026-06-17T21:00:00Z'), now),
     ).toBe(false);
+    const halfHour = new Date('2026-06-17T22:30:00Z');
+    expect(
+      isRealtimeSatelliteDate(new Date('2026-06-17T22:00:00Z'), halfHour),
+    ).toBe(true);
+    const afterHalfHour = new Date('2026-06-17T22:30:00.001Z');
+    expect(
+      isRealtimeSatelliteDate(new Date('2026-06-17T22:00:00Z'), afterHalfHour),
+    ).toBe(false);
+    expect(
+      isRealtimeSatelliteDate(new Date('2026-06-17T23:00:00Z'), afterHalfHour),
+    ).toBe(true);
+    expect(
+      isRealtimeSatelliteDate(new Date('2026-06-18T00:00:00Z'), afterHalfHour),
+    ).toBe(true);
+    const beforeMidnight = new Date('2026-06-17T23:30:00.001Z');
+    expect(
+      isRealtimeSatelliteDate(new Date('2026-06-18T00:00:00Z'), beforeMidnight),
+    ).toBe(true);
   });
 
   it('builds a direct CoD live image URL matching the selected sector and product', () => {

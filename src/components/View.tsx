@@ -394,6 +394,7 @@ export default function View({
             <SatelliteControls
               date={date}
               selection={satelliteSelection}
+              showSector={false}
               onChange={(nextSelection) => {
                 if (
                   nextSelection.satellite !== satelliteSelection.satellite ||

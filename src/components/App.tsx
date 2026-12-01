@@ -32,6 +32,7 @@ import {
   defaultSatelliteSelection,
   formatSatelliteSector,
   getSatelliteForSector,
+  getSatelliteSectorLabel,
   parseSatelliteSector,
   parseSatelliteSelection,
   SatelliteSector,
@@ -47,6 +48,7 @@ import NumberInput from './NumberInput';
 import TimePlaceInput from './TimePlaceInput';
 import ViewDropdown from './ViewDropdown';
 import View from './View';
+import SatelliteControls from './SatelliteControls';
 
 const defaultMesoSector = 13; // Central U.S.
 const defaultHour = 23;
@@ -248,6 +250,15 @@ export default function App() {
   const satelliteSector =
     parseSatelliteSector(satelliteSectorParam) ?? legacySector;
   const initialSatelliteSector = formatSatelliteSector(legacySector);
+  const hasMesoView = views.some(
+    (view) => parseView(view).source.key === 'spc',
+  );
+  const hasSatelliteView = !!firstSatelliteView;
+  const hasBothSectorViews = hasMesoView && hasSatelliteView;
+  const satelliteSelection = {
+    ...legacySatelliteSelection,
+    ...satelliteSector,
+  };
 
   useEffect(() => {
     if (queryParams.has('param')) return;
@@ -594,30 +605,47 @@ export default function App() {
           onChange={(value) => setHourOffset(value as number)}
         />
         <div tw="flex justify-between p-3">
-          <Dropdown
-            label={
-              <>
-                <FaGlobe tw="text-[#222] dark:text-gray-300" />{' '}
-                {sectorName || 'Choose region...'}
-              </>
-            }
-            anchor="top"
-            tw="flex-1"
-          >
-            {mesoSectors.map(([number, name], i) => (
-              <div
-                key={i}
-                onClick={() => {
-                  setSectorQueryParam(String(number));
-                  if (number !== continentalMesoSector) {
-                    setToggleSector(number);
-                  }
-                }}
+          <div tw="flex items-center gap-x-4">
+            {hasMesoView && (
+              <Dropdown
+                label={
+                  <>
+                    <FaGlobe tw="text-[#222] dark:text-gray-300" />{' '}
+                    {hasBothSectorViews ? 'Meso' : sectorName}
+                  </>
+                }
+                anchor="top"
               >
-                {name}
-              </div>
-            ))}
-          </Dropdown>
+                {mesoSectors.map(([number, name], i) => (
+                  <div
+                    key={i}
+                    onClick={() => {
+                      setSectorQueryParam(String(number));
+                      if (number !== continentalMesoSector) {
+                        setToggleSector(number);
+                      }
+                    }}
+                  >
+                    {name}
+                  </div>
+                ))}
+              </Dropdown>
+            )}
+            {hasSatelliteView && (
+              <SatelliteControls
+                date={date}
+                selection={satelliteSelection}
+                onChange={setSharedSatelliteSector}
+                showProduct={false}
+                sectorLabel={
+                  hasBothSectorViews
+                    ? 'Satellite'
+                    : getSatelliteSectorLabel(satelliteSector.sector)
+                }
+                sectorAnchor="top"
+              />
+            )}
+          </div>
           <ButtonGroup>
             {!!navigator.share && (
               <Button

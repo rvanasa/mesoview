@@ -1,4 +1,5 @@
 import Dropdown from './Dropdown';
+import { FaGlobe } from 'react-icons/fa';
 import MultiStepDropdown, { MultiStepItem } from './MultiStepDropdown';
 import SatelliteSectorSearch, {
   SatelliteSectorSearchOption,
@@ -17,12 +18,20 @@ export interface SatelliteControlsProps {
   date: Date;
   selection: SatelliteSelection;
   onChange: (selection: SatelliteSelection) => void;
+  showSector?: boolean;
+  showProduct?: boolean;
+  sectorLabel?: string;
+  sectorAnchor?: 'top' | 'bottom';
 }
 
 export default function SatelliteControls({
   date,
   selection,
   onChange,
+  showSector = true,
+  showProduct = true,
+  sectorLabel,
+  sectorAnchor = 'bottom',
 }: SatelliteControlsProps) {
   const createSectorItem = (
     sectorType: string,
@@ -81,39 +90,48 @@ export default function SatelliteControls({
 
   return (
     <>
-      <MultiStepDropdown
-        label={getSatelliteSectorLabel(selection.sector)}
-        anchor="bottom"
-        items={items}
-        searchComponent={(close) => (
-          <SatelliteSectorSearch
-            options={searchOptions}
-            onSelect={(sectorType, sector) => {
-              onChange({
-                ...selection,
-                satellite: getSatelliteForSector(sector, date),
-                sectorType,
-                sector,
-              });
-            }}
-            onClose={close}
-          />
-        )}
-        searchAtPath={[]}
-      />
-      <Dropdown
-        label={getSatelliteProductLabel(selection.plotType)}
-        anchor="bottom"
-      >
-        {satelliteProducts.map(([key]) => (
-          <div
-            key={key}
-            onClick={() => onChange({ ...selection, plotType: key })}
-          >
-            {getSatelliteProductLabel(key)}
-          </div>
-        ))}
-      </Dropdown>
+      {showSector && (
+        <MultiStepDropdown
+          label={
+            <>
+              <FaGlobe tw="text-[#222] dark:text-gray-300" />{' '}
+              {sectorLabel || getSatelliteSectorLabel(selection.sector)}
+            </>
+          }
+          anchor={sectorAnchor}
+          items={items}
+          searchComponent={(close) => (
+            <SatelliteSectorSearch
+              options={searchOptions}
+              onSelect={(sectorType, sector) => {
+                onChange({
+                  ...selection,
+                  satellite: getSatelliteForSector(sector, date),
+                  sectorType,
+                  sector,
+                });
+              }}
+              onClose={close}
+            />
+          )}
+          searchAtPath={[]}
+        />
+      )}
+      {showProduct && (
+        <Dropdown
+          label={getSatelliteProductLabel(selection.plotType)}
+          anchor="bottom"
+        >
+          {satelliteProducts.map(([key]) => (
+            <div
+              key={key}
+              onClick={() => onChange({ ...selection, plotType: key })}
+            >
+              {getSatelliteProductLabel(key)}
+            </div>
+          ))}
+        </Dropdown>
+      )}
     </>
   );
 }

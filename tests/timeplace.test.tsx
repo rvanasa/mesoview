@@ -44,9 +44,36 @@ function params() {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe('date and location input', () => {
+  it('does not focus the text field on small screens, but still allows manual focus', () => {
+    vi.stubGlobal('innerWidth', 639);
+    setup();
+    fireEvent.click(screen.getByLabelText('Select date and time'));
+    const input = screen.getByLabelText('Custom time');
+    expect(input).not.toHaveFocus();
+    input.focus();
+    expect(input).toHaveFocus();
+  });
+
+  it('focuses the text field at the desktop breakpoint', () => {
+    vi.stubGlobal('innerWidth', 640);
+    setup();
+    fireEvent.click(screen.getByLabelText('Select date and time'));
+    expect(screen.getByLabelText('Custom time')).toHaveFocus();
+  });
+
+  it('places the text input before the calendar', () => {
+    setup();
+    fireEvent.click(screen.getByLabelText('Select date and time'));
+    const input = screen.getByLabelText('Custom time');
+    const calendar = input.closest('form')?.parentElement?.querySelector('.react-calendar');
+    if (!calendar) throw new Error('Calendar not found');
+    expect(input.compareDocumentPosition(calendar)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('shows the displayed hour as the placeholder and enables apply only for nonblank input', () => {
     setup();
     fireEvent.keyDown(document, { key: 'ArrowRight' });

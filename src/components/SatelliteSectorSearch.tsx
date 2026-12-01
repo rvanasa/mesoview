@@ -57,7 +57,9 @@ export default function SatelliteSectorSearch({
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      event.stopPropagation();
+      if (event.key !== 'Escape' && event.key !== 'Tab') {
+        event.stopPropagation();
+      }
       if (event.key === 'Enter' && filteredOptions.length > 0) {
         event.preventDefault();
         selectOption(filteredOptions[0]);
@@ -81,6 +83,7 @@ export default function SatelliteSectorSearch({
           <input
             tw="flex-1 bg-transparent outline-none text-sm dark:text-white"
             type="text"
+            role="textbox"
             aria-label="Search satellite sectors"
             placeholder="Search sectors..."
             value={searchQuery}

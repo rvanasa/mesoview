@@ -10,7 +10,7 @@ import {
 } from 'react-icons/fa';
 import { FaGear } from 'react-icons/fa6';
 import { useSearchParams } from 'react-router-dom';
-import 'twin.macro';
+import tw from 'twin.macro';
 import { useLocalStorage } from 'usehooks-ts';
 import useListener from '../hooks/useListener';
 import { useQueryParam, useQueryParams } from '../hooks/useQueryParam';
@@ -373,33 +373,15 @@ export default function App() {
     >
       {!!modal && (
         <div
-          tw="flex justify-center items-center bg-[#0005] dark:bg-[#000a] fixed top-0 bottom-0 left-0 right-0 z-10"
+          css={[
+            tw`flex justify-center items-center bg-[#0005] dark:bg-[#000a] fixed top-0 bottom-0 left-0 right-0 z-10`,
+            modal === 'calendar' && tw`items-start pt-4 sm:items-center sm:pt-0`,
+          ]}
           onClick={() => setModal(undefined)}
         >
-          <div tw="max-h-screen overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div tw="max-h-full overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             {modal === 'calendar' ? (
               <Card tw="text-lg flex flex-col gap-4 w-full">
-                <div tw="min-h-[340px]">
-                  <Calendar
-                    value={inputDate}
-                    onChange={(date) => {
-                      setInputDate(
-                        date
-                          ? Math.abs(date.getTime() - Date.now()) < 1000
-                            ? undefined
-                            : roundToNearestHour(
-                                new Date(
-                                  date.getTime() +
-                                    3600000 * defaultHour -
-                                    60000 * date.getTimezoneOffset(),
-                                ),
-                              )
-                          : undefined,
-                      );
-                      setModal(undefined);
-                    }}
-                  />
-                </div>
                 <TimePlaceInput
                   date={date}
                   onApply={(selectedDate, selectedLocation) => {
@@ -422,6 +404,27 @@ export default function App() {
                     setModal(undefined);
                   }}
                 />
+                <div tw="min-h-[340px]">
+                  <Calendar
+                    value={inputDate}
+                    onChange={(date) => {
+                      setInputDate(
+                        date
+                          ? Math.abs(date.getTime() - Date.now()) < 1000
+                            ? undefined
+                            : roundToNearestHour(
+                                new Date(
+                                  date.getTime() +
+                                    3600000 * defaultHour -
+                                    60000 * date.getTimezoneOffset(),
+                                ),
+                              )
+                          : undefined,
+                      );
+                      setModal(undefined);
+                    }}
+                  />
+                </div>
                 <Button
                   onClick={() => {
                     setInputDate(undefined);

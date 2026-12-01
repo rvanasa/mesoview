@@ -68,7 +68,7 @@ export default function TimePlaceInput({
       <div tw="flex items-stretch">
         <input
           aria-label="Custom time"
-          autoFocus
+          autoFocus={window.innerWidth >= 640}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           placeholder={formatDate(date)}

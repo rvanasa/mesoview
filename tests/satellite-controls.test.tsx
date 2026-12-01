@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SatelliteControls from '../src/components/SatelliteControls';
 import { defaultSatelliteSelection } from '../src/utils/satellite';
@@ -20,6 +20,43 @@ afterEach(() => {
 });
 
 describe('satellite sector controls', () => {
+  it('focuses search when opening and reopening the sector menu', async () => {
+    vi.stubGlobal('innerWidth', 640);
+    render(
+      <SatelliteControls
+        date={new Date('2026-06-25T00:00:00Z')}
+        selection={defaultSatelliteSelection}
+        onChange={vi.fn()}
+      />,
+    );
+
+    const sectorButton = screen.getByRole('button', { name: /CONUS/ });
+    fireEvent.click(sectorButton);
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Search satellite sectors' })).toHaveFocus());
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search satellite sectors' }), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Search satellite sectors' })).not.toBeInTheDocument());
+    fireEvent.click(sectorButton);
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Search satellite sectors' })).toHaveFocus());
+  });
+
+  it('does not autofocus search on small screens', async () => {
+    vi.stubGlobal('innerWidth', 639);
+    render(
+      <SatelliteControls
+        date={new Date('2026-06-25T00:00:00Z')}
+        selection={defaultSatelliteSelection}
+        onChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /CONUS/ }));
+    const input = screen.getByRole('textbox', { name: 'Search satellite sectors' });
+    await waitFor(() => expect(screen.getByRole('menu')).toHaveFocus());
+    expect(input).not.toHaveFocus();
+    input.focus();
+    expect(input).toHaveFocus();
+  });
+
   it('searches and selects sectors across sector types', () => {
     const onChange = vi.fn();
     render(

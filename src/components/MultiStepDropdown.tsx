@@ -13,7 +13,7 @@ function FocusSearchInput({
   inputRef: RefObject<HTMLInputElement>;
 }) {
   useEffect(() => {
-    if (open && shouldShowSearch) {
+    if (open && shouldShowSearch && window.innerWidth >= 640) {
       inputRef.current?.focus();
     }
   }, [inputRef, open, shouldShowSearch]);
@@ -123,6 +123,15 @@ export default function MultiStepDropdown({
           <MenuItems
             tw="border-2 rounded-xl bg-[#fffe] dark:bg-gray-800 dark:border-gray-600"
             anchor={anchor}
+            onFocus={(event) => {
+              if (
+                event.target === event.currentTarget &&
+                shouldShowSearch &&
+                window.innerWidth >= 640
+              ) {
+                searchInputRef.current?.focus();
+              }
+            }}
           >
             {!isAtRoot && (
               <MenuItem

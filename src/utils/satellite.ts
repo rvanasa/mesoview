@@ -7,7 +7,7 @@ export interface SatelliteSelection {
 
 export type SatelliteSector = Pick<
   SatelliteSelection,
-  'satellite' | 'sectorType' | 'sector'
+  'sectorType' | 'sector'
 >;
 
 const SATELLITE_LISTING_CACHE_TTL = 5 * 60 * 1000;
@@ -131,20 +131,19 @@ export function parseSatelliteSector(
   value: string | undefined,
 ): SatelliteSector | undefined {
   if (!value) return undefined;
-  const [satellite, sectorType, sector, ...extra] = value.split('-');
+  const [sectorType, sector, ...extra] = value.split('-');
   if (
     extra.length ||
-    !satelliteOptions.some(([option]) => option === satellite) ||
     !satelliteSectorTypes.some(([type]) => type === sectorType) ||
     !satelliteSectorsByType[sectorType].includes(sector)
   ) {
     return undefined;
   }
-  return { satellite, sectorType, sector };
+  return { sectorType, sector };
 }
 
 export function formatSatelliteSector(sector: SatelliteSector): string {
-  return `${sector.satellite}-${sector.sectorType}-${sector.sector}`;
+  return `${sector.sectorType}-${sector.sector}`;
 }
 
 const satelliteSectorLabelMap = new Map<string, string>([
@@ -298,22 +297,46 @@ export function getSatelliteProductLabel(product: string): string {
   return satelliteProductLabelMap.get(product) || product;
 }
 
-const goes18ArchiveStart = Date.UTC(2023, 0, 4);
-const goes19ArchiveStart = Date.UTC(2025, 3, 7);
+// Archive imagery switches between satellites at these UTC hours.
+const goes18ArchiveStart = Date.UTC(2023, 0, 4, 18);
+const goes19ArchiveStart = Date.UTC(2025, 3, 7, 15);
 const goesWestSectors = new Set([
-  'northwest',
-  'southwest',
-  'northmexico',
-  'southmexico',
-  'baja',
-  'cali_gulf',
-  'cen_rockies',
-  'ca_bakerlk',
-  'ca_reg_west',
-  'ca_regina',
-  'ca_n_alberta',
-  'ca_n_bc',
-  'ca_s_bc',
+  'alaska',
+  'w_conus',
+  'w_southconus',
+  'equatorialwest',
+  'fulldiskwest',
+  'fulldiskwestlarge',
+  'halfdiskwestnorth',
+  'halfdiskwestsouth',
+  'northernhemiwest',
+  'npacwest',
+  'npacwestlarge',
+  'southernhemiwest',
+  'spacwest',
+  'meso3',
+  'meso4',
+  'beringsea',
+  'eastpac',
+  'gulfofak',
+  'hawaii',
+  'w_northwest',
+  'w_southwest',
+  'alaskawest',
+  'anchoragesub',
+  'bristolbay',
+  'fairbanks',
+  'hizoom',
+  'juneausub',
+  'n_nevada',
+  'nwalaska',
+  'oregon',
+  'pac_nw',
+  's_british_columbia',
+  'sanfran',
+  'sierra',
+  'unalaska',
+  'vandenburg',
 ]);
 
 export function getSatelliteForSector(sector: string, date: Date): string {

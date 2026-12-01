@@ -45,6 +45,7 @@ import { ToolButton } from './ToolButton';
 import ViewDropdown from './ViewDropdown';
 import {
   defaultSatelliteSelection,
+  getSatelliteForSector,
   parseSatelliteSelection,
   SatelliteSector,
 } from '../utils/satellite';
@@ -148,6 +149,7 @@ export default function View({
       ? {
           ...parsedSatelliteSelection,
           ...satelliteSector,
+          satellite: getSatelliteForSector(satelliteSector.sector, date),
         }
       : defaultSatelliteSelection;
 

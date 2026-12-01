@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   defaultSatelliteSelection,
+  formatSatelliteSector,
   getSatelliteImageFilenames,
   getSatelliteImageDirectory,
   getSatelliteForSector,
@@ -31,14 +32,17 @@ describe('satellite archive parameters', () => {
     );
   });
   it('validates shared sector query values', () => {
-    expect(parseSatelliteSector('goes19-subregional-Texas')).toEqual({
-      satellite: 'goes19',
+    expect(parseSatelliteSector('subregional-Texas')).toEqual({
       sectorType: 'subregional',
       sector: 'Texas',
     });
-    expect(parseSatelliteSector('goes19-regional-Texas')).toBeUndefined();
-    expect(parseSatelliteSector('goes19-__proto__-anything')).toBeUndefined();
-    expect(parseSatelliteSector('goes19-regional-central-extra')).toBeUndefined();
+    expect(parseSatelliteSector('goes16-subregional-Texas')).toBeUndefined();
+    expect(formatSatelliteSector({ sectorType: 'subregional', sector: 'Texas' })).toBe(
+      'subregional-Texas',
+    );
+    expect(parseSatelliteSector('regional-Texas')).toBeUndefined();
+    expect(parseSatelliteSector('__proto__-anything')).toBeUndefined();
+    expect(parseSatelliteSector('regional-central-extra')).toBeUndefined();
     expect(parseSatelliteSector('unknown-regional-central')).toBeUndefined();
   });
   it('uses readable labels for satellite sectors', () => {
@@ -96,18 +100,39 @@ describe('satellite archive parameters', () => {
     expect(getSatelliteForSector('conus', new Date('2025-04-06T12:00:00Z'))).toBe(
       'goes16',
     );
-    expect(getSatelliteForSector('conus', new Date('2025-04-07T12:00:00Z'))).toBe(
+    expect(getSatelliteForSector('conus', new Date('2025-04-07T15:00:00Z'))).toBe(
       'goes19',
     );
+    expect(getSatelliteForSector('conus', new Date('2025-04-07T14:59:00Z'))).toBe(
+      'goes16',
+    );
     expect(getSatelliteForSector('northwest', new Date('2024-07-24T12:00:00Z'))).toBe(
+      'goes16',
+    );
+    expect(getSatelliteForSector('Baja', new Date('2026-06-25T00:00:00Z'))).toBe(
+      'goes19',
+    );
+    expect(getSatelliteForSector('w_northwest', new Date('2024-07-24T12:00:00Z'))).toBe(
       'goes18',
     );
-    expect(getSatelliteForSector('northwest', new Date('2022-07-01T12:00:00Z'))).toBe(
+    expect(getSatelliteForSector('w_northwest', new Date('2023-01-04T17:59:00Z'))).toBe(
       'goes17',
+    );
+    expect(getSatelliteForSector('w_northwest', new Date('2023-01-04T18:00:00Z'))).toBe(
+      'goes18',
     );
     expect(getSatelliteProductLabel('abi11')).toBe(
       '11: Cloud Top Phase',
     );
+  });
+
+  it('resolves every currently selectable sector to the east archive', () => {
+    const date = new Date('2026-06-25T00:00:00Z');
+    for (const sectors of Object.values(satelliteSectorsByType)) {
+      for (const sector of sectors) {
+        expect(getSatelliteForSector(sector, date), sector).toBe('goes19');
+      }
+    }
   });
 
   it('caches archive listings and shares concurrent lookups', async () => {

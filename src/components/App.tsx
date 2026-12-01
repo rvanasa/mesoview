@@ -54,15 +54,6 @@ import SatelliteControls from './SatelliteControls';
 const defaultMesoSector = 13; // Central U.S.
 const defaultHour = 23;
 
-function parseLegacySatelliteSector(value: string | undefined, date: Date) {
-  if (!value) return undefined;
-  const sector = parseSatelliteSector(`goes19-${value}`);
-  return sector && {
-    ...sector,
-    satellite: getSatelliteForSector(sector.sector, date),
-  };
-}
-
 type CheckboxKey = 'counties' | 'highways' | 'radar' | 'warnings' | 'spcday1';
 const checkboxLabels: Record<CheckboxKey, string> = {
   counties: 'Counties',
@@ -262,11 +253,7 @@ export default function App() {
     ? parseSatelliteSelection(parseView(firstSatelliteView).param)
     : defaultSatelliteSelection;
   const legacySector =
-    parseLegacySatelliteSector(
-      queryParams.get('satSector') ?? undefined,
-      date,
-    ) ?? {
-      satellite: getSatelliteForSector(legacySatelliteSelection.sector, date),
+    parseSatelliteSector(queryParams.get('satSector') ?? undefined) ?? {
       sectorType: legacySatelliteSelection.sectorType,
       sector: legacySatelliteSelection.sector,
     };
@@ -280,6 +267,7 @@ export default function App() {
   const satelliteSelection = {
     ...legacySatelliteSelection,
     ...satelliteSector,
+    satellite: getSatelliteForSector(satelliteSector.sector, date),
   };
 
   useEffect(() => {
@@ -330,15 +318,12 @@ export default function App() {
       satelliteSector.sectorType === 'continental' &&
       satelliteSector.sector === 'conus'
     ) {
-      const previous =
-        parseSatelliteSector(toggleSatelliteSector) ??
-        parseLegacySatelliteSector(toggleSatelliteSector, date);
+      const previous = parseSatelliteSector(toggleSatelliteSector);
       setSharedSatelliteSector(
         previous &&
           (previous.sectorType !== 'continental' || previous.sector !== 'conus')
           ? previous
           : {
-              satellite: getSatelliteForSector('central', date),
               sectorType: 'regional',
               sector: 'central',
             },
@@ -347,7 +332,6 @@ export default function App() {
       setToggleSatelliteSector(formatSatelliteSector(satelliteSector));
       setSatelliteSectorParam(
         formatSatelliteSector({
-          satellite: getSatelliteForSector('conus', date),
           sectorType: 'continental',
           sector: 'conus',
         }),

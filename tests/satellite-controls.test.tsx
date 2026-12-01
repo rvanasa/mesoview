@@ -1,7 +1,18 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SatelliteControls from '../src/components/SatelliteControls';
 import { defaultSatelliteSelection } from '../src/utils/satellite';
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -21,22 +32,14 @@ describe('satellite sector controls', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /CONUS/ }));
     fireEvent.change(screen.getByLabelText('Search satellite sectors'), {
-      target: { value: 'st lawrence' },
+      target: { value: 'canada quebec' },
     });
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-    fireEvent.click(screen.getByText('St. Lawrence'));
+    fireEvent.click(screen.getByText('Central Quebec'));
 
     expect(onChange).toHaveBeenCalledWith({
       ...defaultSatelliteSelection,
       sectorType: 'subregional',
-      sector: 'St_Lawrence',
+      sector: 'ca_c_quebec',
       satellite: 'goes19',
     });
   });
@@ -54,14 +57,6 @@ describe('satellite sector controls', () => {
     fireEvent.click(screen.getByRole('button', { name: /CONUS/ }));
     fireEvent.click(screen.getByText('Subregional'));
     fireEvent.click(screen.getByText('Canada'));
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
     fireEvent.click(screen.getByText('Central Quebec'));
 
     expect(onChange).toHaveBeenCalledWith({

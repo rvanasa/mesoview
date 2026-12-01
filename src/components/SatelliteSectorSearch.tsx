@@ -13,6 +13,7 @@ export interface SatelliteSectorSearchOption {
   sectorType: string;
   sectorTypeLabel: string;
   sector: string;
+  groupLabel?: string;
 }
 
 export interface SatelliteSectorSearchProps {
@@ -29,12 +30,16 @@ export default function SatelliteSectorSearch({
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredOptions = useMemo(() => {
-    const tokens = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const tokens = searchQuery
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
     if (tokens.length === 0) return [];
 
-    return options.filter(({ sectorTypeLabel, sector }) => {
+    return options.filter(({ sectorTypeLabel, sector, groupLabel }) => {
       const searchText =
-        `${getSatelliteSectorLabel(sector)} ${sector.replace(/_/g, ' ')} ${sectorTypeLabel}`.toLowerCase();
+        `${getSatelliteSectorLabel(sector)} ${sector.replace(/_/g, ' ')} ${sectorTypeLabel} ${groupLabel || ''}`.toLowerCase();
       return tokens.every((token) => searchText.includes(token));
     });
   }, [options, searchQuery]);
@@ -98,6 +103,7 @@ export default function SatelliteSectorSearch({
                 </div>
                 <div tw="text-xs text-gray-500 dark:text-gray-400">
                   {option.sectorTypeLabel}
+                  {option.groupLabel ? ` · ${option.groupLabel}` : ''}
                 </div>
               </button>
             ))

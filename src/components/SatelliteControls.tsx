@@ -66,14 +66,18 @@ export default function SatelliteControls({
     })),
   ];
 
-  const searchOptions: SatelliteSectorSearchOption[] = satelliteSectorTypes.flatMap(
-    ([sectorType, sectorTypeLabel]) =>
+  const searchOptions: SatelliteSectorSearchOption[] =
+    satelliteSectorTypes.flatMap(([sectorType, sectorTypeLabel]) =>
       (satelliteSectorsByType[sectorType] || []).map((sector) => ({
         sectorType,
         sectorTypeLabel,
         sector,
+        groupLabel:
+          sectorType === 'subregional' && isCanadaSector(sector)
+            ? 'Canada'
+            : undefined,
       })),
-  );
+    );
 
   return (
     <>

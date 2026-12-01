@@ -7,6 +7,7 @@ import {
   getSatelliteProductLabel,
   getSatelliteSectorLabel,
   parseSatelliteSelection,
+  parseSatelliteSector,
   selectClosestSatelliteImage,
   satelliteSectorsByType,
 } from '../src/utils/satellite';
@@ -17,6 +18,15 @@ afterEach(() => {
 });
 
 describe('satellite archive parameters', () => {
+  it('validates shared sector query values', () => {
+    expect(parseSatelliteSector('subregional-Texas')).toEqual({
+      sectorType: 'subregional',
+      sector: 'Texas',
+    });
+    expect(parseSatelliteSector('regional-Texas')).toBeUndefined();
+    expect(parseSatelliteSector('__proto__-anything')).toBeUndefined();
+    expect(parseSatelliteSector('regional-central-extra')).toBeUndefined();
+  });
   it('uses readable labels for satellite sectors', () => {
     expect(getSatelliteSectorLabel('southconus')).toBe('South CONUS');
     expect(getSatelliteSectorLabel('Cen_Plains')).toBe('Central Plains');

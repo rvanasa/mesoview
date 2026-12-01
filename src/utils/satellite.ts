@@ -5,6 +5,8 @@ export interface SatelliteSelection {
   plotType: string;
 }
 
+export type SatelliteSector = Pick<SatelliteSelection, 'sectorType' | 'sector'>;
+
 const SATELLITE_LISTING_CACHE_TTL = 5 * 60 * 1000;
 const satelliteListingCache = new Map<
   string,
@@ -121,6 +123,21 @@ export const satelliteSectorsByType: Record<string, readonly string[]> = {
     'Yucatan',
   ],
 };
+
+export function parseSatelliteSector(
+  value: string | undefined,
+): SatelliteSector | undefined {
+  if (!value) return undefined;
+  const [sectorType, sector, ...extra] = value.split('-');
+  if (
+    extra.length ||
+    !satelliteSectorTypes.some(([type]) => type === sectorType) ||
+    !satelliteSectorsByType[sectorType].includes(sector)
+  ) {
+    return undefined;
+  }
+  return { sectorType, sector };
+}
 
 const satelliteSectorLabelMap = new Map<string, string>([
   ['conus', 'CONUS'],

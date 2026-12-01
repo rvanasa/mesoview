@@ -56,6 +56,9 @@ function Views({ initialViews }: { initialViews: string[] }) {
             radar={false}
             detailedSoundings={false}
             onClickImage={() => {}}
+            satelliteSector={{ sectorType: 'continental', sector: 'conus' }}
+            onChangeSatelliteSector={() => {}}
+            onClickSatelliteImage={() => {}}
           />
         </section>
       ))}

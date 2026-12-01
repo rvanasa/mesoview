@@ -47,6 +47,7 @@ import {
   defaultSatelliteSelection,
   getSatelliteForSector,
   parseSatelliteSelection,
+  SatelliteSector,
 } from '../utils/satellite';
 
 const spin = keyframes`
@@ -88,6 +89,9 @@ interface ViewProps {
   radar: boolean;
   detailedSoundings: boolean;
   onClickImage: () => void;
+  satelliteSector: SatelliteSector;
+  onChangeSatelliteSector: (sector: SatelliteSector) => void;
+  onClickSatelliteImage: () => void;
   location?: LatLon;
 }
 
@@ -106,6 +110,9 @@ export default function View({
   radar,
   detailedSoundings,
   onClickImage,
+  satelliteSector,
+  onChangeSatelliteSector,
+  onClickSatelliteImage,
   location,
 }: ViewProps) {
   const parsedView = parseView(view);
@@ -141,8 +148,9 @@ export default function View({
     source.key === 'satellite'
       ? {
           ...parsedSatelliteSelection,
+          ...satelliteSector,
           satellite: getSatelliteForSector(
-            parsedSatelliteSelection.sector,
+            satelliteSector.sector,
             date,
           ),
         }
@@ -391,16 +399,25 @@ export default function View({
             <SatelliteControls
               date={date}
               selection={satelliteSelection}
-              onChange={(nextSelection) =>
-                setViews(
-                  spliced(
-                    views,
-                    i,
-                    1,
-                    `satellite-${nextSelection.satellite}-${nextSelection.sectorType}-${nextSelection.sector}-${nextSelection.plotType}`,
-                  ),
-                )
-              }
+              onChange={(nextSelection) => {
+                if (
+                  nextSelection.sectorType !== satelliteSelection.sectorType ||
+                  nextSelection.sector !== satelliteSelection.sector
+                ) {
+                  onChangeSatelliteSector(nextSelection);
+                } else if (
+                  nextSelection.plotType !== satelliteSelection.plotType
+                ) {
+                  setViews(
+                    spliced(
+                      views,
+                      i,
+                      1,
+                      `satellite-${nextSelection.satellite}-${nextSelection.sectorType}-${nextSelection.sector}-${nextSelection.plotType}`,
+                    ),
+                  );
+                }
+              }}
             />
           )}
         </div>
@@ -652,7 +669,7 @@ export default function View({
           date={date}
           selection={satelliteSelection}
           darkMode={darkMode}
-          onClick={onClickImage}
+          onClick={onClickSatelliteImage}
         />
       ) : (
         <MesoanalysisImage

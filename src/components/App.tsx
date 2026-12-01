@@ -26,6 +26,12 @@ import {
   mesoSectors,
 } from '../utils/mesoanalysis';
 import { parseView } from '../utils/source';
+import {
+  defaultSatelliteSelection,
+  parseSatelliteSector,
+  parseSatelliteSelection,
+  SatelliteSector,
+} from '../utils/satellite';
 import { parseLocation } from '../utils/location';
 import { getMesoSectorForLocation } from '../utils/carto';
 import { Button } from './Button';
@@ -39,6 +45,10 @@ import ViewDropdown from './ViewDropdown';
 import View from './View';
 
 const defaultMesoSector = 13; // Central U.S.
+const defaultSatelliteToggleSector: SatelliteSector = {
+  sectorType: 'regional',
+  sector: 'central',
+};
 const defaultHour = 23;
 
 type CheckboxKey = 'counties' | 'highways' | 'radar' | 'warnings' | 'spcday1';
@@ -94,6 +104,8 @@ export default function App() {
   const [views, setViews] = useQueryParams('view', ['spc-500mb', 'spc-3cvr']);
   const [collapsedViews, setCollapsedViews] = useState<boolean[]>([]);
   const [sectorQueryParam, setSectorQueryParam] = useQueryParam('sector');
+  const [satelliteSectorParam, setSatelliteSectorParam] =
+    useQueryParam('satSector');
   const [inputDateString, setInputDateString] = useQueryParam('time');
   const [locationQueryParam] = useQueryParam('location');
   const location = useMemo(
@@ -111,6 +123,11 @@ export default function App() {
     'mesoview.toggleMesoSector',
     continentalMesoSector,
   );
+  const [toggleSatelliteSector, setToggleSatelliteSector] =
+    useLocalStorage<string>(
+      'mesoview.toggleSatelliteSector',
+      `${defaultSatelliteToggleSector.sectorType}-${defaultSatelliteToggleSector.sector}`,
+    );
   const [detailedSoundings, setDetailedSoundings] = useState(false);
   const [darkMode, setDarkMode] = useLocalStorage<boolean>(
     'mesoview.darkMode',
@@ -195,6 +212,68 @@ export default function App() {
 
   const sector = `s${sectorNumber}`;
   const sectorName = mesoSectorMap.get(sectorNumber) || '(Unknown region)';
+
+  const firstSatelliteView = views.find(
+    (view) => parseView(view).source.key === 'satellite',
+  );
+  const legacySatelliteSelection = firstSatelliteView
+    ? parseSatelliteSelection(parseView(firstSatelliteView).param)
+    : defaultSatelliteSelection;
+  const satelliteSector = parseSatelliteSector(satelliteSectorParam) ?? {
+    sectorType: legacySatelliteSelection.sectorType,
+    sector: legacySatelliteSelection.sector,
+  };
+
+  useEffect(() => {
+    if (firstSatelliteView && satelliteSectorParam === undefined) {
+      setQueryParams(
+        (current) => {
+          const params = new URLSearchParams(current);
+          if (!params.has('satSector')) {
+            params.set(
+              'satSector',
+              `${legacySatelliteSelection.sectorType}-${legacySatelliteSelection.sector}`,
+            );
+          }
+          return params;
+        },
+        { replace: true },
+      );
+    }
+  }, [
+    firstSatelliteView,
+    satelliteSectorParam,
+    legacySatelliteSelection.sectorType,
+    legacySatelliteSelection.sector,
+    setQueryParams,
+  ]);
+
+  const setSharedSatelliteSector = (nextSector: SatelliteSector) => {
+    const value = `${nextSector.sectorType}-${nextSector.sector}`;
+    if (value !== 'continental-conus') {
+      setToggleSatelliteSector(value);
+    }
+    setSatelliteSectorParam(value);
+  };
+
+  const onClickSatelliteImage = () => {
+    if (
+      satelliteSector.sectorType === 'continental' &&
+      satelliteSector.sector === 'conus'
+    ) {
+      const previous = parseSatelliteSector(toggleSatelliteSector);
+      setSharedSatelliteSector(
+        previous && toggleSatelliteSector !== 'continental-conus'
+          ? previous
+          : defaultSatelliteToggleSector,
+      );
+    } else {
+      setToggleSatelliteSector(
+        `${satelliteSector.sectorType}-${satelliteSector.sector}`,
+      );
+      setSatelliteSectorParam('continental-conus');
+    }
+  };
 
   const onClickMesoanalysisImage = useCallback(() => {
     if (sectorNumber === continentalMesoSector) {
@@ -362,6 +441,9 @@ export default function App() {
           radar={!!checkboxes['radar']}
           detailedSoundings={detailedSoundings}
           onClickImage={onClickMesoanalysisImage}
+          satelliteSector={satelliteSector}
+          onChangeSatelliteSector={setSharedSatelliteSector}
+          onClickSatelliteImage={onClickSatelliteImage}
           location={location}
         />
       ))}

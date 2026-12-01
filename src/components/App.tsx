@@ -18,6 +18,7 @@ import {
   formatDate,
   getHourOffset,
   HOUR,
+  MINUTE,
   parseDate,
   plusHours,
   roundToNearestHour,
@@ -114,6 +115,10 @@ export default function App() {
   }, [queryParams]);
 
   const [views, setViews] = useQueryParams('view', ['spc-500mb', 'spc-3cvr']);
+  const firstSatelliteView = views.find(
+    (view) => parseView(view).source.key === 'satellite',
+  );
+  const hasSatelliteView = !!firstSatelliteView;
   const [collapsedViews, setCollapsedViews] = useState<boolean[]>([]);
   const [sectorQueryParam, setSectorQueryParam] = useQueryParam('sector');
   const [satelliteSectorParam, setSatelliteSectorParam] =
@@ -121,11 +126,16 @@ export default function App() {
   const [inputDateString, setInputDateString] = useQueryParam('time');
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    // At exactly half past, the previous hour still rounds to "Now".
-    const delay = HOUR - ((Date.now() + HOUR / 2) % HOUR) + 1;
+    setNow(Date.now());
+  }, [hasSatelliteView]);
+  useEffect(() => {
+    const timestamp = Date.now();
+    const delay = hasSatelliteView
+      ? MINUTE - (timestamp % MINUTE)
+      : HOUR - ((timestamp + HOUR / 2) % HOUR) + 1;
     const timer = window.setTimeout(() => setNow(Date.now()), delay);
     return () => window.clearTimeout(timer);
-  }, [now]);
+  }, [hasSatelliteView, now]);
   const [locationQueryParam] = useQueryParam('location');
   const location = useMemo(
     () => parseLocation(locationQueryParam),
@@ -180,7 +190,9 @@ export default function App() {
 
   const inputDate = inputDateString
     ? parseDate(inputDateString, defaultHour)
-    : roundToNearestHour(new Date(now));
+    : hasSatelliteView
+      ? new Date(Math.floor(now / MINUTE) * MINUTE)
+      : roundToNearestHour(new Date(now));
   const setInputDate = useCallback(
     (date: Date | undefined) => {
       setInputDateString(date && formatDate(date));
@@ -207,9 +219,20 @@ export default function App() {
     }
   });
 
-  const date = new Date(inputDate.getTime() + 3600000 * hourOffset);
+  const date = new Date(inputDate.getTime() + Math.round(HOUR * hourOffset));
 
   const nowOffset = getHourOffset(date, new Date(now));
+  const minuteOffset = Math.round(
+    (date.getTime() - Math.floor(now / MINUTE) * MINUTE) / MINUTE,
+  );
+  const absoluteMinutes = Math.abs(minuteOffset);
+  const relativeTime = hasSatelliteView
+    ? minuteOffset === 0
+      ? 'Now'
+      : `${minuteOffset > 0 ? '+' : '-'}${absoluteMinutes >= 60 ? `${Math.round(absoluteMinutes / 60)}h` : `${absoluteMinutes}m`}`
+    : nowOffset === 0
+      ? 'Now'
+      : `${nowOffset > 0 ? '+' : ''}${nowOffset}${Math.abs(nowOffset) < 10 ? 'h' : ''}`;
 
   const layers: string[] = useMemo(
     () =>
@@ -232,9 +255,6 @@ export default function App() {
   const sector = `s${sectorNumber}`;
   const sectorName = mesoSectorMap.get(sectorNumber) || '(Unknown region)';
 
-  const firstSatelliteView = views.find(
-    (view) => parseView(view).source.key === 'satellite',
-  );
   const legacySatelliteSelection = firstSatelliteView
     ? parseSatelliteSelection(parseView(firstSatelliteView).param)
     : defaultSatelliteSelection;
@@ -253,7 +273,6 @@ export default function App() {
   const hasMesoView = views.some(
     (view) => parseView(view).source.key === 'spc',
   );
-  const hasSatelliteView = !!firstSatelliteView;
   const hasBothSectorViews = hasMesoView && hasSatelliteView;
   const satelliteSelection = {
     ...legacySatelliteSelection,
@@ -466,7 +485,7 @@ export default function App() {
                   />
                 </label>
                 <label tw="flex items-center justify-between">
-                  <span>Slider interval (hours):</span>
+                  <span>Slider interval (hours, without satellite):</span>
                   <NumberInput
                     min={1}
                     step={1}
@@ -536,13 +555,10 @@ export default function App() {
                 tw="font-bold text-left text-lg select-none"
               >
                 <code>
-                  {formatDate(date)}
-                  {nowOffset >= -12 && (
+                  {formatDate(date, hasSatelliteView)}
+                  {(hasSatelliteView ? minuteOffset >= -12 * 60 : nowOffset >= -12) && (
                     <span tw="ml-3 opacity-70 text-green-700 dark:text-green-400">
-                      {nowOffset > 0 && '+'}
-                      {nowOffset === 0
-                        ? 'Now'
-                        : `${nowOffset}${Math.abs(nowOffset) < 10 ? 'h' : ''}`}
+                      {relativeTime}
                     </span>
                   )}
                 </code>
@@ -597,12 +613,14 @@ export default function App() {
               height: 6,
             },
           }}
-          value={hourOffset}
-          min={-12 * sliderRange}
-          max={12 * sliderRange}
-          step={sliderInterval}
+          value={hasSatelliteView ? Math.round(hourOffset * 60) : hourOffset}
+          min={-12 * sliderRange * (hasSatelliteView ? 60 : 1)}
+          max={12 * sliderRange * (hasSatelliteView ? 60 : 1)}
+          step={hasSatelliteView ? 1 : sliderInterval}
           startPoint={0}
-          onChange={(value) => setHourOffset(value as number)}
+          onChange={(value) =>
+            setHourOffset((value as number) / (hasSatelliteView ? 60 : 1))
+          }
         />
         <div tw="flex justify-between p-3">
           <div tw="flex items-center gap-x-4">

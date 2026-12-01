@@ -29,8 +29,9 @@ export function plusHours(date: Date, hours: number): Date {
   return new Date(date.getTime() + hours * HOUR);
 }
 
-export function formatDate(date: Date): string {
-  return `${date.toISOString().slice(0, 10)} ${zeroPad(date.getUTCHours(), 2)}z`;
+export function formatDate(date: Date, showMinutes = false): string {
+  const minutes = date.getUTCMinutes();
+  return `${date.toISOString().slice(0, 10)} ${zeroPad(date.getUTCHours(), 2)}${showMinutes || minutes ? `:${zeroPad(minutes, 2)}` : ''}z`;
 }
 
 export function formatLocalTime(date: Date): string {
@@ -47,10 +48,17 @@ export function parseDate(
   const [date, time] = dateString.split(' ');
   const [year, month, day] = date.split('-').map(Number);
   const hour = parseInt(time, 10);
+  const minute = time?.match(/^\d{1,2}:(\d{2})/);
   if (isNaN(hour) && arguments.length < 2) {
     return;
   }
   return new Date(
-    Date.UTC(year, month - 1, day, isNaN(hour) ? defaultHour : hour),
+    Date.UTC(
+      year,
+      month - 1,
+      day,
+      isNaN(hour) ? defaultHour : hour,
+      minute ? Number(minute[1]) : 0,
+    ),
   );
 }

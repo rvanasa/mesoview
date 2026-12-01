@@ -5,21 +5,31 @@ import {
   getSatelliteImageDirectory,
   getSatelliteForSector,
   getSatelliteProductLabel,
-  getRealtimeSatelliteImageUrl,
   getSatelliteSectorLabel,
-  isRealtimeSatelliteDate,
   parseSatelliteSelection,
   parseSatelliteSector,
   selectClosestSatelliteImage,
   satelliteSectorsByType,
 } from '../src/utils/satellite';
 import { canCombine, parseView } from '../src/utils/source';
+import { formatDate, parseDate } from '../src/utils/date';
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe('satellite archive parameters', () => {
+  it('round-trips minute-precision times while preserving hour-only dates', () => {
+    const date = new Date('2026-06-17T22:07:00Z');
+    expect(formatDate(date)).toBe('2026-06-17 22:07z');
+    expect(parseDate(formatDate(date))).toEqual(date);
+    expect(formatDate(new Date('2026-06-17T22:00:00Z'), true)).toBe(
+      '2026-06-17 22:00z',
+    );
+    expect(parseDate('2026-06-17 22z')).toEqual(
+      new Date('2026-06-17T22:00:00Z'),
+    );
+  });
   it('validates shared sector query values', () => {
     expect(parseSatelliteSector('goes19-subregional-Texas')).toEqual({
       satellite: 'goes19',
@@ -57,53 +67,6 @@ describe('satellite archive parameters', () => {
       ),
     ).toBe(
       'https://mtarchive.geol.iastate.edu/2026/06/17/cod/sat/goes19/continental/conus/abi09/',
-    );
-  });
-
-  it('uses live imagery for Now and future hours across the half-hour boundary', () => {
-    const now = new Date('2026-06-17T22:29:00Z');
-    expect(
-      isRealtimeSatelliteDate(new Date('2026-06-17T22:00:00Z'), now),
-    ).toBe(true);
-    expect(
-      isRealtimeSatelliteDate(new Date('2026-06-17T23:00:00Z'), now),
-    ).toBe(true);
-    expect(
-      isRealtimeSatelliteDate(new Date('2026-06-17T21:00:00Z'), now),
-    ).toBe(false);
-    const halfHour = new Date('2026-06-17T22:30:00Z');
-    expect(
-      isRealtimeSatelliteDate(new Date('2026-06-17T22:00:00Z'), halfHour),
-    ).toBe(true);
-    const afterHalfHour = new Date('2026-06-17T22:30:00.001Z');
-    expect(
-      isRealtimeSatelliteDate(new Date('2026-06-17T22:00:00Z'), afterHalfHour),
-    ).toBe(false);
-    expect(
-      isRealtimeSatelliteDate(new Date('2026-06-17T23:00:00Z'), afterHalfHour),
-    ).toBe(true);
-    expect(
-      isRealtimeSatelliteDate(new Date('2026-06-18T00:00:00Z'), afterHalfHour),
-    ).toBe(true);
-    const beforeMidnight = new Date('2026-06-17T23:30:00.001Z');
-    expect(
-      isRealtimeSatelliteDate(new Date('2026-06-18T00:00:00Z'), beforeMidnight),
-    ).toBe(true);
-  });
-
-  it('builds a direct CoD live image URL matching the selected sector and product', () => {
-    expect(getRealtimeSatelliteImageUrl(defaultSatelliteSelection)).toBe(
-      'https://weather.cod.edu/wxdata/satellite/continental/conus/current/conus.09.jpg',
-    );
-    expect(
-      getRealtimeSatelliteImageUrl({
-        ...defaultSatelliteSelection,
-        sectorType: 'subregional',
-        sector: 'Cen_Plains',
-        plotType: 'truecolor',
-      }),
-    ).toBe(
-      'https://weather.cod.edu/wxdata/satellite/subregional/Cen_Plains/current/Cen_Plains.truecolor.jpg',
     );
   });
 

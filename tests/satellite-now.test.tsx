@@ -5,7 +5,7 @@ import {
   render,
   screen,
 } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/components/App';
 import { FavoritesProvider } from '../src/contexts/FavoritesContext';
@@ -37,10 +37,16 @@ beforeEach(() => {
   );
   vi.stubGlobal(
     'fetch',
-    vi.fn().mockResolvedValue({
+    vi.fn().mockImplementation(async (url: string) => ({
       ok: true,
-      text: async () => '<a href="conus_09_20260617220000.jpg">image</a>',
-    }),
+      text: async () =>
+        url.includes('/2026/06/18/')
+          ? '<a href="conus_09_20260618000000.jpg">image</a>'
+          : '<a href="conus_09_20260617220000.jpg">image</a>' +
+            '<a href="conus_09_20260617220100.jpg">image</a>' +
+            '<a href="conus_09_20260617222900.jpg">image</a>' +
+            '<a href="conus_09_20260617223000.jpg">image</a>',
+    })),
   );
 });
 
@@ -60,34 +66,151 @@ function setup(search: string) {
   );
 }
 
-describe('satellite Now hour', () => {
-  it('keeps the automatic Now hour live across the half-hour transition', async () => {
-    setup('?view=satellite-abi09');
-    expect(screen.getByText('2026-06-17 22z')).toBeInTheDocument();
-    expect(screen.getByAltText('Latest satellite imagery')).toBeInTheDocument();
-
-    await act(async () => vi.advanceTimersByTime(6000));
-    expect(screen.getByText('2026-06-17 23z')).toBeInTheDocument();
-    expect(screen.getByText('Now')).toBeInTheDocument();
-    expect(screen.getByAltText('Latest satellite imagery')).toBeInTheDocument();
-
-    await act(async () => fireEvent.keyDown(document, { key: 'ArrowLeft' }));
+describe('satellite time selection', () => {
+  it('moves the mixed-view slider by minutes and selects the closest archive image', async () => {
+    await act(async () =>
+      setup('?view=surface&view=satellite-abi09&time=2026-06-17+22z'),
+    );
+    expect(screen.getByText('2026-06-17 22:00z')).toBeInTheDocument();
+    expect(screen.getByText('-29m')).toBeInTheDocument();
     expect(screen.getByAltText('Satellite imagery')).toHaveAttribute(
       'src',
       expect.stringContaining('conus_09_20260617220000.jpg'),
     );
-    fireEvent.keyDown(document, { key: 'ArrowRight' });
-    fireEvent.keyDown(document, { key: 'ArrowRight' });
-    expect(screen.getByAltText('Latest satellite imagery')).toBeInTheDocument();
+    await act(async () =>
+      fireEvent.keyDown(screen.getByRole('slider'), {
+        key: 'ArrowRight',
+        keyCode: 39,
+      }),
+    );
+    expect(screen.getByText('2026-06-17 22:01z')).toBeInTheDocument();
+    expect(screen.getByText('-28m')).toBeInTheDocument();
+    expect(screen.getByAltText('Satellite imagery')).toHaveAttribute(
+      'src',
+      expect.stringContaining('conus_09_20260617220100.jpg'),
+    );
+    await act(async () =>
+      fireEvent.keyDown(screen.getByRole('slider'), {
+        key: 'ArrowLeft',
+        keyCode: 37,
+      }),
+    );
+    expect(screen.getByText('2026-06-17 22:00z')).toBeInTheDocument();
+    await act(async () =>
+      fireEvent.keyDown(screen.getByRole('slider'), {
+        key: 'ArrowLeft',
+        keyCode: 37,
+      }),
+    );
+    expect(screen.getByText('2026-06-17 21:59z')).toBeInTheDocument();
   });
 
-  it('moves a fixed hour from Now to archive after the half-hour transition', async () => {
-    setup('?view=satellite-abi09&time=2026-06-17+22z');
-    expect(screen.getByAltText('Latest satellite imagery')).toBeInTheDocument();
-    await act(async () => vi.advanceTimersByTime(6000));
+  it('preserves minutes from a time query when changing hours', async () => {
+    await act(async () =>
+      setup('?view=satellite-abi09&time=2026-06-17+22:07z'),
+    );
+    expect(screen.getByText('2026-06-17 22:07z')).toBeInTheDocument();
+    await act(async () => fireEvent.keyDown(document, { key: 'ArrowRight' }));
+    expect(screen.getByText('2026-06-17 23:07z')).toBeInTheDocument();
+  });
+
+  it('uses archived imagery for current and future times as Now advances', async () => {
+    await act(async () => setup('?view=satellite-abi09'));
+    expect(screen.getByText('2026-06-17 22:29z')).toBeInTheDocument();
+    expect(screen.getByText('Now')).toBeInTheDocument();
     expect(screen.getByAltText('Satellite imagery')).toHaveAttribute(
       'src',
-      expect.stringContaining('conus_09_20260617220000.jpg'),
+      expect.stringContaining('conus_09_20260617222900.jpg'),
     );
+    await act(async () => vi.advanceTimersByTime(6000));
+    expect(screen.getByText('2026-06-17 22:30z')).toBeInTheDocument();
+    expect(screen.getByText('Now')).toBeInTheDocument();
+    expect(screen.getByAltText('Satellite imagery')).toHaveAttribute(
+      'src',
+      expect.stringContaining('conus_09_20260617223000.jpg'),
+    );
+    await act(async () => fireEvent.keyDown(document, { key: 'ArrowRight' }));
+    expect(screen.getByText('2026-06-17 23:30z')).toBeInTheDocument();
+    expect(screen.getByText('+1h')).toBeInTheDocument();
+    expect(screen.getByAltText('Satellite imagery')).toHaveAttribute(
+      'src',
+      expect.stringContaining('conus_09_20260617223000.jpg'),
+    );
+  });
+
+  it('updates Now across midnight', async () => {
+    vi.setSystemTime(new Date('2026-06-17T23:59:55Z'));
+    await act(async () => setup('?view=satellite-abi09'));
+    expect(screen.getByText('2026-06-17 23:59z')).toBeInTheDocument();
+    await act(async () => vi.advanceTimersByTime(5000));
+    expect(screen.getByText('2026-06-18 00:00z')).toBeInTheDocument();
+    expect(screen.getByText('Now')).toBeInTheDocument();
+    expect(screen.getByAltText('Satellite imagery')).toHaveAttribute(
+      'src',
+      expect.stringContaining('conus_09_20260618000000.jpg'),
+    );
+  });
+
+  it('updates the relative label for a fixed time at the minute boundary', async () => {
+    await act(async () =>
+      setup('?view=satellite-abi09&time=2026-06-17+22:29z'),
+    );
+    expect(screen.getByText('Now')).toBeInTheDocument();
+    await act(async () => vi.advanceTimersByTime(5000));
+    expect(screen.getByText('2026-06-17 22:29z')).toBeInTheDocument();
+    expect(screen.getByText('-1m')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['23:28', '+59m'],
+    ['23:30', '+1h'],
+    ['23:59', '+2h'],
+    ['21:28', '-1h'],
+  ])('shows a single unit for the relative time %s', async (time, label) => {
+    await act(async () =>
+      setup(`?view=satellite-abi09&time=2026-06-17+${time}z`),
+    );
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  it('switches clock precision when a satellite view is added or removed', async () => {
+    function ChangeView() {
+      const navigate = useNavigate();
+      return (
+        <>
+          <button onClick={() => navigate('?view=surface&view=satellite-abi09')}>
+            Add satellite
+          </button>
+          <button onClick={() => navigate('?view=surface')}>Remove satellite</button>
+        </>
+      );
+    }
+
+    await act(async () =>
+      render(
+        <MemoryRouter initialEntries={['/?view=surface']}>
+          <FavoritesProvider>
+            <App />
+            <ChangeView />
+          </FavoritesProvider>
+        </MemoryRouter>,
+      ),
+    );
+    expect(screen.getByText('2026-06-17 22z')).toBeInTheDocument();
+    vi.setSystemTime(new Date('2026-06-17T22:30:05Z'));
+    await act(async () => fireEvent.click(screen.getByText('Add satellite')));
+    expect(screen.getByText('2026-06-17 22:30z')).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByText('Remove satellite')));
+    expect(screen.getByText('2026-06-17 23z')).toBeInTheDocument();
+  });
+
+  it('retains the configured hourly slider step without satellite', () => {
+    setup('?view=surface&time=2026-06-17+22z&interval=2');
+    expect(screen.getByText('2026-06-17 22z')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('slider'), {
+      key: 'ArrowRight',
+      keyCode: 39,
+    });
+    expect(screen.getByText('2026-06-18 00z')).toBeInTheDocument();
   });
 });

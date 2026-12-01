@@ -13,7 +13,7 @@ Browse all surface and upper-air parameters from the official [SPC mesoanalysis 
 Use one slider to view the surface pattern from the Weather Prediction Center synchronized with SPC mesoanalysis products.
 
 ### Satellite Imagery
-Browse satellite imagery by region and product. Historical times show archived imagery, while the current and future hours show the latest available imagery.
+Browse GOES satellite imagery by region and product. The slider selects times to the minute and shows the closest available archived image.
 
 ### Sounding Viewer
 Use the time slider to animate through Skew-T and hodograph plots for any available station, with parcel trajectories for convective analysis. Pick a forecast sounding anywhere in the US from an interactive map using the same data sources available in [SHARPpy](https://sharp.weather.ou.edu/dev/).

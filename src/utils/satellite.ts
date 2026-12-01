@@ -1,5 +1,3 @@
-import { getHourOffset } from './date';
-
 export interface SatelliteSelection {
   satellite: string;
   sectorType: string;
@@ -334,20 +332,6 @@ export function getSatelliteImageDirectory(
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   const day = String(date.getUTCDate()).padStart(2, '0');
   return `https://mtarchive.geol.iastate.edu/${year}/${month}/${day}/cod/sat/${selection.satellite}/${selection.sectorType}/${selection.sector}/${selection.plotType}/`;
-}
-
-export function isRealtimeSatelliteDate(
-  date: Date,
-  now: Date = new Date(),
-): boolean {
-  return getHourOffset(date, now) >= 0;
-}
-
-export function getRealtimeSatelliteImageUrl(
-  selection: SatelliteSelection,
-): string {
-  const product = selection.plotType.replace(/^abi/, '');
-  return `https://weather.cod.edu/wxdata/satellite/${selection.sectorType}/${selection.sector}/current/${selection.sector}.${product}.jpg`;
 }
 
 export async function getSatelliteImageFilenames(

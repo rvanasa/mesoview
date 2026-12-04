@@ -13,9 +13,15 @@ import { FavoritesProvider } from '../src/contexts/FavoritesContext';
 vi.mock('../src/components/ViewDropdown', () => ({ default: () => null }));
 vi.mock('../src/utils/isDevMode', () => ({ isDevMode: false }));
 vi.mock('../src/components/CachedImage', () => ({
-  default: ({ src, alt }: { src: string; alt: string }) => (
-    <img src={src} alt={alt} />
-  ),
+  default: ({
+    src,
+    alt,
+    style,
+  }: {
+    src: string;
+    alt: string;
+    style?: React.CSSProperties;
+  }) => <img src={src} alt={alt} style={style} />,
 }));
 
 beforeEach(() => {
@@ -129,6 +135,9 @@ describe('satellite time selection', () => {
       'src',
       expect.stringContaining('conus_09_20260617223000.jpg'),
     );
+    expect(screen.getByAltText('Satellite imagery')).toHaveStyle({
+      opacity: '1',
+    });
     await act(async () => fireEvent.keyDown(document, { key: 'ArrowRight' }));
     expect(screen.getByText('2026-06-17 23:30z')).toBeInTheDocument();
     expect(screen.getByText('+1h')).toBeInTheDocument();
@@ -136,6 +145,26 @@ describe('satellite time selection', () => {
       'src',
       expect.stringContaining('conus_09_20260617223000.jpg'),
     );
+    expect(screen.getByAltText('Satellite imagery')).toHaveStyle({
+      opacity: '0.8',
+      transition: 'opacity 200ms ease-out',
+    });
+  });
+
+  it('keeps the latest archived imagery for times more than a day ahead', async () => {
+    await act(async () =>
+      setup('?view=satellite-abi09&time=2026-06-19+22z'),
+    );
+
+    expect(screen.getByAltText('Satellite imagery')).toHaveAttribute(
+      'src',
+      expect.stringContaining(
+        '/2026/06/17/cod/sat/goes19/continental/conus/abi09/conus_09_20260617223000.jpg',
+      ),
+    );
+    expect(screen.getByAltText('Satellite imagery')).toHaveStyle({
+      opacity: '0.8',
+    });
   });
 
   it('updates Now across midnight', async () => {

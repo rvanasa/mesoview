@@ -22,11 +22,12 @@ export default function SatelliteImage({
 }: SatelliteImageProps) {
   const [imageUrl, setImageUrl] = useState<string>();
   const dateTimestamp = date.getTime();
+  const archiveTimestamp = Math.min(dateTimestamp, Date.now());
   const { satellite, sectorType, sector, plotType } = selection;
 
   useEffect(() => {
     let cancelled = false;
-    const archiveDate = new Date(dateTimestamp);
+    const archiveDate = new Date(archiveTimestamp);
     const directoryUrl = getSatelliteImageDirectory(archiveDate, {
       satellite,
       sectorType,
@@ -57,7 +58,7 @@ export default function SatelliteImage({
       cancelled = true;
     };
   }, [
-    dateTimestamp,
+    archiveTimestamp,
     satellite,
     sectorType,
     sector,
@@ -81,6 +82,8 @@ export default function SatelliteImage({
             width: '100%',
             aspectRatio: '16 / 9',
             objectFit: 'contain',
+            opacity: dateTimestamp > Date.now() ? 0.5 : 1,
+            transition: 'opacity 200ms ease-out',
           }}
         />
       )}

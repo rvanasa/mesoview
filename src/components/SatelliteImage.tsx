@@ -82,7 +82,7 @@ export default function SatelliteImage({
             width: '100%',
             aspectRatio: '16 / 9',
             objectFit: 'contain',
-            opacity: dateTimestamp > Date.now() ? 0.5 : 1,
+            opacity: dateTimestamp > Date.now() ? 0.75 : 1,
             transition: 'opacity 200ms ease-out',
           }}
         />

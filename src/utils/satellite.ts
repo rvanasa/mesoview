@@ -406,6 +406,17 @@ export async function getSatelliteImageFilenames(
   }
 }
 
+export function getSatelliteImageTimestamp(filename: string): number | undefined {
+  const match = filename.match(/_(\d{14})\.jpg$/i);
+  if (!match) return undefined;
+
+  const timestamp = match[1];
+  const imageDate = new Date(
+    `${timestamp.slice(0, 4)}-${timestamp.slice(4, 6)}-${timestamp.slice(6, 8)}T${timestamp.slice(8, 10)}:${timestamp.slice(10, 12)}:${timestamp.slice(12, 14)}Z`,
+  );
+  return Number.isNaN(imageDate.getTime()) ? undefined : imageDate.getTime();
+}
+
 export function selectClosestSatelliteImage(
   filenames: string[],
   date: Date,
@@ -414,14 +425,10 @@ export function selectClosestSatelliteImage(
   let closestDifference = Infinity;
 
   for (const filename of filenames) {
-    const match = filename.match(/_(\d{14})\.jpg$/i);
-    if (!match) continue;
+    const imageTimestamp = getSatelliteImageTimestamp(filename);
+    if (imageTimestamp === undefined) continue;
 
-    const timestamp = match[1];
-    const imageDate = new Date(
-      `${timestamp.slice(0, 4)}-${timestamp.slice(4, 6)}-${timestamp.slice(6, 8)}T${timestamp.slice(8, 10)}:${timestamp.slice(10, 12)}:${timestamp.slice(12, 14)}Z`,
-    );
-    const difference = Math.abs(imageDate.getTime() - date.getTime());
+    const difference = Math.abs(imageTimestamp - date.getTime());
     if (difference < closestDifference) {
       closestDifference = difference;
       closestFilename = filename;

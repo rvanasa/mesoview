@@ -146,7 +146,7 @@ describe('satellite time selection', () => {
       expect.stringContaining('conus_09_20260617223000.jpg'),
     );
     expect(screen.getByAltText('Satellite imagery')).toHaveStyle({
-      opacity: '0.8',
+      opacity: '0.75',
       transition: 'opacity 200ms ease-out',
     });
   });
@@ -163,7 +163,7 @@ describe('satellite time selection', () => {
       ),
     );
     expect(screen.getByAltText('Satellite imagery')).toHaveStyle({
-      opacity: '0.8',
+      opacity: '0.75',
     });
   });
 

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  getSatelliteImageFilenames,
   getSatelliteImageDirectory,
+  getSatelliteImageFilenames,
+  getSatelliteImageTimestamp,
   SatelliteSelection,
   selectClosestSatelliteImage,
 } from '../utils/satellite';
+import { HOUR } from '../utils/date';
 import CachedImage from './CachedImage';
 
 export interface SatelliteImageProps {
@@ -20,7 +22,9 @@ export default function SatelliteImage({
   darkMode,
   onClick,
 }: SatelliteImageProps) {
-  const [imageUrl, setImageUrl] = useState<string>();
+  const [image, setImage] = useState<
+    { url: string; timestamp: number } | undefined
+  >();
   const dateTimestamp = date.getTime();
   const archiveTimestamp = Math.min(dateTimestamp, Date.now());
   const { satellite, sectorType, sector, plotType } = selection;
@@ -42,13 +46,20 @@ export default function SatelliteImage({
         if (!filename) {
           throw new Error(`No satellite images found at ${directoryUrl}`);
         }
+        const timestamp = getSatelliteImageTimestamp(filename);
+        if (timestamp === undefined) {
+          throw new Error(`Invalid satellite image filename: ${filename}`);
+        }
         if (!cancelled) {
-          setImageUrl(new URL(filename, directoryUrl).toString());
+          setImage({
+            url: new URL(filename, directoryUrl).toString(),
+            timestamp,
+          });
         }
       } catch (error) {
         if (!cancelled) {
           console.error('Unable to load satellite imagery:', error);
-          setImageUrl(undefined);
+          setImage(undefined);
         }
       }
     }
@@ -70,9 +81,9 @@ export default function SatelliteImage({
       style={{ position: 'relative', background: darkMode ? 'black' : 'white' }}
       onClick={onClick}
     >
-      {imageUrl && (
+      {image && (
         <CachedImage
-          src={imageUrl}
+          src={image.url}
           alt="Satellite imagery"
           width={1600}
           height={900}
@@ -82,7 +93,7 @@ export default function SatelliteImage({
             width: '100%',
             aspectRatio: '16 / 9',
             objectFit: 'contain',
-            opacity: dateTimestamp > Date.now() ? 0.75 : 1,
+            opacity: dateTimestamp - image.timestamp >= HOUR ? 0.75 : 1,
             transition: 'opacity 200ms ease-out',
           }}
         />

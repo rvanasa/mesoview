@@ -6,7 +6,6 @@ import {
   SatelliteSelection,
   selectClosestSatelliteImage,
 } from '../utils/satellite';
-import { HOUR } from '../utils/date';
 import CachedImage from './CachedImage';
 
 export interface SatelliteImageProps {
@@ -93,8 +92,6 @@ export default function SatelliteImage({
             width: '100%',
             aspectRatio: '16 / 9',
             objectFit: 'contain',
-            opacity: dateTimestamp - image.timestamp >= HOUR ? 0.75 : 1,
-            transition: 'opacity 200ms ease-out',
           }}
         />
       )}

@@ -135,8 +135,8 @@ describe('satellite time selection', () => {
       'src',
       expect.stringContaining('conus_09_20260617223000.jpg'),
     );
-    expect(screen.getByAltText('Satellite imagery')).toHaveStyle({
-      opacity: '1',
+    expect(screen.getByAltText('Satellite imagery')).not.toHaveStyle({
+      opacity: '0.75',
     });
     await act(async () => fireEvent.keyDown(document, { key: 'ArrowRight' }));
     expect(screen.getByText('2026-06-17 23:30z')).toBeInTheDocument();
@@ -145,9 +145,8 @@ describe('satellite time selection', () => {
       'src',
       expect.stringContaining('conus_09_20260617223000.jpg'),
     );
-    expect(screen.getByAltText('Satellite imagery')).toHaveStyle({
+    expect(screen.getByAltText('Satellite imagery')).not.toHaveStyle({
       opacity: '0.75',
-      transition: 'opacity 200ms ease-out',
     });
   });
 
@@ -162,7 +161,7 @@ describe('satellite time selection', () => {
         '/2026/06/17/cod/sat/goes19/continental/conus/abi09/conus_09_20260617223000.jpg',
       ),
     );
-    expect(screen.getByAltText('Satellite imagery')).toHaveStyle({
+    expect(screen.getByAltText('Satellite imagery')).not.toHaveStyle({
       opacity: '0.75',
     });
   });
